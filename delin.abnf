@@ -1,0 +1,277 @@
+; ============================================================================
+; Delin (.dln) Formal Grammar Specification
+;
+; Standard: RFC 5234 Augmented Backus-Naur Form (ABNF)
+; Encoding: Sequence of Unicode scalar values encoded as UTF-8 (RFC 3629)
+;
+; RFC 8259 JSON SUPERSET INVARIANT:
+; - Syntactically, Delin is a 100% strict superset of RFC 8259 JSON: every
+;   string matching the RFC 8259 JSON ABNF grammar matches `document` below.
+; - Semantically, Delin enforces deterministic validation everywhere RFC 8259
+;   permits implementation constraints:
+;   1. Unique object member names per lexical scope (RFC 8259 Section 4).
+;   2. Valid Unicode scalar values: `\uXXXX` escapes in `U+D800..U+DFFF` MUST
+;      form paired UTF-16 high+low surrogates `U+D800..U+DBFF` followed
+;      immediately by `\uDC00..\uDFFF`; unpaired surrogates are rejected
+;      (RFC 8259 Section 8.2).
+;   3. Lossless numeric bounds: integers without fraction/exponent must fit in
+;      signed 128-bit `i128`; numbers with fraction or exponent must evaluate
+;      to finite IEEE 754 `f64` (RFC 8259 Section 6).
+;   4. Bounded container nesting depth (`MAX_DEPTH = 128`, RFC 8259 Section 9).
+;
+; NOTE ON CASE SENSITIVITY:
+; In RFC 5234, double-quoted literals ("abc") are case-insensitive. Therefore,
+; all terminal characters and keywords in this grammar are specified via exact
+; hexadecimal code point values (%x..) so every production is strictly
+; case-sensitive under unmodified RFC 5234.
+; ============================================================================
+
+; ----------------------------------------------------------------------------
+; 1. Document Root & Implicit Top-Level Object
+; ----------------------------------------------------------------------------
+;
+; A Delin document is encoded in UTF-8 without a byte-order mark and evaluates
+; in O(N) time with zero external I/O to a unique JSON-equivalent data tree.
+;
+; Root closure & disambiguation:
+; - `root-value` matches any single explicit root value (`{ ... }`, `[ ... ]`,
+;   `"..."`, `\\...`, number, `true`, `false`, or `null`).
+; - `implicit-object` matches either an empty/whitespace/comment-only document
+;   (denoting the empty object `{}`) or one or more top-level `path : value`
+;   entries omitting outermost `{}`.
+; - Because `inline-member` and `block-member` require an unquoted `:` (%x3A),
+;   `root-value` and `implicit-object` are strictly disjoint: at document root,
+;   `true`, `false`, `null`, or `"..."` followed by `.` or `[ws] ":"` starts an
+;   `implicit-object` entry, whereas followed only by `eof-ws` it is a root
+;   scalar.
+
+document        = root-value / implicit-object
+
+root-value      = ( ws inline-value eof-ws )
+                / ( ws block-string [ line-break eof-ws ] )
+
+implicit-object = eof-ws / ( ws top-members )
+
+; ----------------------------------------------------------------------------
+; 2. Whitespace, Line Breaks, and Comments
+; ----------------------------------------------------------------------------
+;
+; - Horizontal whitespace (`hws`) consists of spaces (U+0020) and horizontal
+;   tabs (U+0009).
+; - Line breaks (`line-break`) cover CRLF (%x0D.0A), LF (%x0A), and standalone
+;   CR (%x0D) for 100% RFC 8259 JSON `ws` superset compatibility. Lexers match
+;   CRLF (%x0D.0A) greedily as a single line break.
+; - `#` introduces a line comment extending greedily to the next `line-break`
+;   or EOF.
+; - `ws` matches arbitrary horizontal whitespace, comments, and line breaks
+;   preceding another token (every comment in `ws` is terminated by a
+;   `line-break`).
+; - `nl-ws` is the subset of `ws` containing at least one `line-break`; `ws`
+;   partitions disjointly into `hws` (0 line breaks) and `nl-ws` (>= 1 line
+;   breaks), and every `nl-ws` leaves the cursor at the start of a line after
+;   `*(SP / HTAB)`.
+; - `eof-ws` matches trailing `ws` plus an optional final `#` comment at EOF
+;   without a trailing line break.
+
+hws-char        = %x20 / %x09                 ; SP / HTAB
+hws             = *hws-char
+
+line-break      = %x0D.0A / %x0A / %x0D       ; CRLF / LF / CR (greedy CRLF)
+
+comment         = %x23 *comment-char          ; "#" to end of line
+comment-char    = %x09 / %x20-7E / non-ascii  ; HTAB or printable Unicode scalar
+
+ws              = *( hws-char / ( [ comment ] line-break ) )
+nl-ws           = hws [ comment ] line-break ws
+eof-ws          = ws [ comment ]
+
+; ----------------------------------------------------------------------------
+; 3. Values
+; ----------------------------------------------------------------------------
+;
+; `inline-value` may begin on the same line after `:`, `[`, or `,`, or on a
+; subsequent line, and may be followed on the same line by `,`, `}`, `]`, or
+; `#`. `block-string` (`\\...`) MUST begin on its own line (at BOF after `hws`,
+; or after `nl-ws`) and extends to `line-break` or `EOF`, so any subsequent
+; separator, closing delimiter, or `#` comment MUST appear after `line-break`.
+
+any-value       = inline-value / block-string
+
+inline-value    = object
+                / array
+                / quoted-string
+                / number
+                / boolean
+                / null
+
+; ----------------------------------------------------------------------------
+; 4. Objects, Keys, and Dotted Path Folding
+; ----------------------------------------------------------------------------
+;
+; Semantic & Lexical Conflict Rules (normative per lexical object scope, where
+; each `{ ... }` block and the `implicit-object` root defines an independent
+; lexical scope):
+;
+; 1. Key identity: A `bare-key` and a `quoted-key` with identical decoded code
+;    points denote the same string key (e.g., `a` and `"a"` both denote `"a"`).
+; 2. Path folding: `"a.b": 1` has a 1-segment path `["a.b"]`, whereas `a.b: 1`
+;    and `"a"."b": 1` have a 2-segment path `["a", "b"]` folding into nested
+;    objects `{ "a": { "b": 1 } }`.
+; 3. Duplicate leaf keys: Defining the same leaf key twice in the same scope
+;    (whether directly or through folded paths) is an error.
+; 4. Type conflicts: Defining a key both as a non-object value (scalar/array)
+;    and as an object (explicit `{ ... }` or folded intermediate prefix) in the
+;    same scope is an error.
+; 5. Implicit intermediate merging vs. explicit `{ ... }` closure:
+;    - Sibling folded paths in the same lexical scope sharing an *implicit*
+;      intermediate prefix (e.g., `server.http: { ... }` followed by
+;      `server.internal: { ... }`) merge deterministically in source order into
+;      that implicit intermediate object.
+;    - Once a key segment is closed via an *explicit* `{ ... }` object literal
+;      in a lexical scope (e.g., `server: { http: ... }`), any subsequent path
+;      in that same scope traversing through `server` (`server.internal: ...`)
+;      is an error.
+;    - Conversely, once a key segment has been opened *implicitly* via a dotted
+;      path in a lexical scope (`server.internal: ...`), any subsequent
+;      `server: { ... }` (or scalar/array `server: ...`) in that same scope is
+;      an error.
+;    - Every inner `{ ... }` literal establishes a fresh lexical conflict table
+;      for its own members.
+
+object          = %x7B ( ws / ( ws obj-members ) ) %x7D ; "{" ... "}"
+
+; Object entries are separated by `,` (with arbitrary surrounding `ws`,
+; including line breaks before and/or after `,`) OR by at least one line break
+; (`nl-ws`). Trailing `,` is optional on single-line and multi-line objects.
+; Every `block-member` requires an immediate `line-break` (or `EOF` when final
+; in `top-members`) before any optional `,`, `#` comment, next entry, or `}`.
+member-sep      = ( ws %x2C ws ) / nl-ws
+
+member-prefix   = ( inline-member member-sep )
+                / ( block-member line-break ws [ %x2C ws ] )
+
+obj-members     = *member-prefix
+                  ( ( inline-member [ ws %x2C ] ws )
+                  / ( block-member line-break ws [ %x2C ws ] ) )
+
+top-members     = *member-prefix
+                  ( ( inline-member [ ws %x2C ] eof-ws )
+                  / ( block-member [ line-break [ ws %x2C ] eof-ws ] ) )
+
+; Key-value separator `:` allows full `ws`/comments on both sides (covering
+; RFC 8259 `{"a"\n:\n1}`); a `\\` block-string value requires a line break
+; (`nl-ws`) after `:`.
+inline-member   = path ws %x3A ws inline-value
+block-member    = path ws %x3A nl-ws block-string
+
+path            = key *( %x2E key )           ; key *("." key)
+
+key             = bare-key / quoted-key
+
+bare-key        = bare-key-start *bare-key-char
+bare-key-start  = ALPHA / %x5F / %x24         ; A-Z / a-z / "_" / "$"
+bare-key-char   = bare-key-start / DIGIT / %x2D ; A-Z / a-z / "_" / "$" / 0-9 / "-"
+
+quoted-key      = quoted-string
+
+; ----------------------------------------------------------------------------
+; 5. Arrays
+; ----------------------------------------------------------------------------
+;
+; Array elements MUST be separated by `,` (%x2C); line breaks alone do NOT
+; separate array elements. Trailing `,` is optional on single-line and
+; multi-line arrays. Free line breaks are permitted anywhere `ws` appears
+; inside `[ ... ]`, supporting both hugged `[{ ... }, { ... }]` and expanded
+; multiline layouts. A `\\` block-string element must start on a new line
+; (`nl-ws`) and end with a `line-break` before `,` or `]`.
+
+array           = %x5B ( ws / ( array-slot *( %x2C array-slot ) [ %x2C ws ] ) ) %x5D
+
+array-slot      = ( ws inline-value ws )
+                / ( nl-ws block-string line-break ws )
+
+; ----------------------------------------------------------------------------
+; 6. Strings (RFC 8259 Double-Quoted & Zig-Style `\\` Raw Block Strings)
+; ----------------------------------------------------------------------------
+;
+; Double-quoted strings match RFC 8259 Section 7 ABNF verbatim:
+; - Unescaped U+0000..U+001F control characters, `"`, and `\` are forbidden.
+; - Standard escapes: `\"`, `\\`, `\/`, `\b`, `\f`, `\n`, `\r`, `\t`, `\uXXXX`.
+; - Normative Unicode scalar constraint (RFC 8259 Section 8.2): `\uXXXX`
+;   escapes outside `U+D800..U+DFFF` decode to that BMP scalar value; a high
+;   surrogate (`\uD800`..`\uDBFF`) MUST be immediately followed by a low
+;   surrogate (`\uDC00`..`\uDFFF`) to decode to `U+10000..U+10FFFF`. Any
+;   unpaired high or low surrogate escape is a semantic error.
+
+quoted-string   = %x22 *quoted-char %x22      ; '"' ... '"'
+
+quoted-char     = unescaped / escaped
+
+unescaped       = %x20-21                     ; SP, "!"
+                / %x23-5B                     ; "#" .. "[" (excludes '"')
+                / %x5D-7F                     ; "]" .. DEL (excludes "\")
+                / non-ascii                   ; U+0080..U+D7FF, U+E000..U+10FFFF
+
+escaped         = %x5C ( %x22                 ; \" -> U+0022 quotation mark
+                       / %x5C                 ; \\ -> U+005C reverse solidus
+                       / %x2F                 ; \/ -> U+002F solidus
+                       / %x62                 ; \b -> U+0008 backspace
+                       / %x66                 ; \f -> U+000C form feed
+                       / %x6E                 ; \n -> U+000A line feed
+                       / %x72                 ; \r -> U+000D carriage return
+                       / %x74                 ; \t -> U+0009 character tabulation
+                       / unicode-escape )
+
+unicode-escape  = %x75 4HEXDIG                ; \uXXXX (paired surrogates required semantically)
+
+; Zig-style `\\` raw block strings:
+; - One or more contiguous lines, each starting on its own line (`BOF` or after
+;   `line-break`) with optional `hws` (`SP` / `HTAB`) followed by `\\` (%x5C.5C)
+;   and zero or more `block-char`s matched greedily up to `line-break` or EOF.
+; - Zero escape processing is performed on `block-char`s, and `#`, `,`, `}`, `]`
+;   on a `\\` line are literal string characters rather than delimiters/comments.
+; - LF (U+000A, `\n`) is inserted ONLY between adjacent `\\` lines; the
+;   `line-break` following the final `\\` line is NOT part of the string value
+;   (a single `\\foo` line produces `"foo"` with no trailing `\n`; appending a
+;   trailing empty `\\` line adds a trailing `\n`).
+
+block-string    = block-line *( line-break hws block-line )
+block-line      = %x5C.5C *block-char         ; "\\" followed greedily to EOL/EOF
+block-char      = %x09 / %x20-7E / non-ascii  ; HTAB or printable Unicode scalar
+
+; ----------------------------------------------------------------------------
+; 7. Numbers, Booleans, and Null
+; ----------------------------------------------------------------------------
+;
+; Numbers match RFC 8259 Section 6 strictly (no leading `+`, no leading zeros
+; except `0`, required digit(s) before and after `.`, no `NaN`/`Infinity`).
+;
+; Semantic numeric representation:
+; - Literals without `frac` and without `exp` denote exact signed 128-bit
+;   integers (`i128`, covering full `i64` and `u64` losslessly; values outside
+;   `i128::MIN..=i128::MAX` error).
+; - Literals containing `frac` or `exp` denote finite IEEE 754 `f64` floats
+;   (`Decimal`, requiring `v.is_finite()`; values overflowing to infinity
+;   error).
+
+number          = [ minus ] int [ frac ] [ exp ]
+minus           = %x2D                        ; "-"
+plus            = %x2B                        ; "+"
+int             = %x30 / ( %x31-39 *DIGIT )   ; "0" / [1-9][0-9]*
+frac            = %x2E 1*DIGIT                ; "." 1*DIGIT
+exp             = ( %x65 / %x45 ) [ minus / plus ] 1*DIGIT ; ("e" / "E") ["-" / "+"] 1*DIGIT
+
+boolean         = lit-true / lit-false
+lit-true        = %x74.72.75.65               ; "true" (case-sensitive)
+lit-false       = %x66.61.6C.73.65            ; "false" (case-sensitive)
+
+null            = %x6E.75.6C.6C               ; "null" (case-sensitive)
+
+; ----------------------------------------------------------------------------
+; 8. Character Classes & RFC 5234 Core Rules
+; ----------------------------------------------------------------------------
+
+non-ascii       = %x80-D7FF / %xE000-10FFFF   ; Non-ASCII Unicode scalar values
+ALPHA           = %x41-5A / %x61-7A           ; A-Z / a-z
+DIGIT           = %x30-39                     ; 0-9
+HEXDIG          = DIGIT / %x41-46 / %x61-66   ; 0-9 / A-F / a-f
