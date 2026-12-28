@@ -22,6 +22,20 @@ query:
       <h1>Static data with explicit boundaries.</h1>
       <p>When you review a change to a config, schema or data document, you should be able to tell which value changed and where it belongs. Every tool that reads the file should see the same data.</p>
       <p>Delin (<code>.dln</code>, from <em>delineate</em>) is a static data language with explicit lexical boundaries. Whether you are writing a schema, a service config, a catalog or structured data, it should be comfortable to edit by hand and predictable to parse or generate, without turning into a programming language.</p>
+      <nav class="actions" aria-label="Explore Delin">
+        <a href="./compare.html">
+          <span class="action-title">Compare Examples <span aria-hidden="true">→</span></span>
+          <span class="action-desc">Delin vs JSON, YAML, TOML</span>
+        </a>
+        <a href="./playground.html">
+          <span class="action-title">Playground <span aria-hidden="true">→</span></span>
+          <span class="action-desc">Format & convert in browser</span>
+        </a>
+        <a href="./ecosystem.html">
+          <span class="action-title">Install <span aria-hidden="true">→</span></span>
+          <span class="action-desc">Rust, Python, JS & VS Code</span>
+        </a>
+      </nav>
     </header>
 
     <section>
@@ -56,16 +70,6 @@ query:
       </ul>
       <p>Data and computation belong in separate layers. When you need logic, generate <code>.dln</code> from code. The resulting file remains a self-contained value anyone can inspect.</p>
     </section>
-
-    <section>
-      <h2>Ready to Use Today</h2>
-      <p>Delin ships with a formal RFC 5234 ABNF specification, a cross-language conformance suite, zero-dependency implementations for Rust, Python, JavaScript/TypeScript and WebAssembly, and a VS Code extension.</p>
-      <ul class="links">
-        <li><a href="./compare.html">Compare formats →</a>Read equivalent examples and inspect the syntax.</li>
-        <li><a href="./playground.html">Try in Playground →</a>Format Delin and convert JSON in your browser.</li>
-        <li><a href="./ecosystem.html">Install &amp; Ecosystem →</a>Find packages, editor support and the specification.</li>
-      </ul>
-    </section>
   </article>
 </Layout>
 
@@ -92,8 +96,50 @@ query:
   ol li + li { margin-top: 18px; }
   figure { margin: 24px 0 0; }
   figcaption { font-family: var(--mono); }
-  .links { padding: 0; margin-top: 20px; font-size: 14px; }
-  .links li { display: flex; flex-wrap: wrap; gap: 0 16px; }
-  a { min-width: 160px; color: var(--accent); text-decoration: none; font-weight: 600; }
-  a:hover { text-decoration: underline; }
+
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 28px;
+  }
+  .actions a {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-surface);
+    text-decoration: none;
+    transition: border-color 140ms ease, background 140ms ease;
+  }
+  .actions a:hover {
+    border-color: var(--accent-border);
+    background: var(--bg-hover);
+  }
+  .action-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.35;
+  }
+  .action-title span {
+    color: var(--accent);
+    transition: transform 140ms ease;
+  }
+  .actions a:hover .action-title { color: var(--accent); }
+  .actions a:hover .action-title span { transform: translateX(2px); }
+  .action-desc {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+
+  @media (max-width: 640px) {
+    .actions { grid-template-columns: 1fr; }
+  }
 </style>
