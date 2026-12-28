@@ -16,7 +16,8 @@ use crate::error::{Error, ErrorKind, Result};
 /// - [`PartialEq`], [`Eq`], [`PartialOrd`], [`Ord`], and [`Hash`] normalize
 ///   `-0.0` and `+0.0` as equal (`Decimal(-0.0) == Decimal(0.0)`, identical
 ///   ordering and hash).
-/// - [`fmt::Display`] formats a shortest lossless roundtrip RFC 8259 number
+/// - [`fmt::Display`] formats both `+0.0` and `-0.0` as `0.0`.
+///   For nonzero values, it emits a shortest lossless roundtrip RFC 8259 number
 ///   that **always** includes `.` or `e`/`E` so formatted floats never re-parse
 ///   as integers.
 #[derive(Debug, Clone, Copy)]
@@ -74,7 +75,7 @@ impl fmt::Display for Decimal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let v = self.0;
         if v == 0.0 {
-            f.write_str(if v.is_sign_negative() { "-0.0" } else { "0.0" })
+            f.write_str("0.0")
         } else if v.abs() >= 1e16 || v.abs() < 1e-4 {
             write!(f, "{v:e}")
         } else if v.fract() == 0.0 {

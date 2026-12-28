@@ -12,6 +12,10 @@ Implementation and editor changes are tracked in their respective component chan
 
 ## Unreleased
 
+### Conformance suite
+
+* Expand the cross-language conformance suite from 20 to 59 fixtures (24 valid, 35 invalid) covering root disambiguation, CRLF/CR line breaks, array and EOF `\\` block strings, Unicode and control characters in comments and blocks, nested scope isolation, float edge values, `i128` / `f64` overflow, invalid escapes and surrogates, key-path grammar boundaries, and exact `MAX_DEPTH = 128` container and folded-path limits.
+
 ## v0.1.0 (2026-12-28)
 
 Initial formal specification and conformance suite:
