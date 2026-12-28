@@ -18,7 +18,7 @@ run = [
   'RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path rust/Cargo.toml --workspace --no-deps --all-features',
   "taplo fmt --check",
   "typos",
-  "node --test editors/vscode/tests/grammar.test.mjs",
+  "node --test editors/vscode/tests/*.test.mjs",
 ]
 
 [tasks.test]

@@ -1,5 +1,11 @@
 {
   "comments": { "lineComment": "#" },
+  "onEnterRules": [
+    {
+      "beforeText": "^[ \\t]*\\\\\\\\",
+      "action": { "indent": "none", "appendText": "\\\\" }
+    }
+  ],
   "brackets": [["{", "}"], ["[", "]"]],
   "autoClosingPairs": [
     { "open": "{", "close": "}" },

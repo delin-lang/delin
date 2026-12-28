@@ -56,8 +56,8 @@ jobs:
             exit 1
           fi
 
-      - name: Run grammar tests
-        run: node --test editors/vscode/tests/grammar.test.mjs
+      - name: Run extension tests
+        run: node --test editors/vscode/tests/*.test.mjs
 
       - name: Package VSIX
         working-directory: editors/vscode

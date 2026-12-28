@@ -15,9 +15,21 @@
     "url": "https://github.com/delin-lang/delin/issues"
   },
   "engines": { "vscode": "^1.85.0" },
+  "main": "./extension.js",
+  "browser": "./extension.js",
   "categories": ["Programming Languages"],
   "keywords": ["delin", "dln", "config", "configuration", "syntax", "highlighting"],
   "contributes": {
+    "commands": [
+      { "command": "delin.toggleBlockString", "title": "Toggle \\\\ Block String", "category": "Delin" },
+      { "command": "delin.pasteAsBlockString", "title": "Paste as \\\\ Block String", "category": "Delin" }
+    ],
+    "menus": {
+      "editor/context": [
+        { "command": "delin.toggleBlockString", "when": "editorLangId == delin", "group": "delin@1" },
+        { "command": "delin.pasteAsBlockString", "when": "editorLangId == delin", "group": "delin@2" }
+      ]
+    },
     "languages": [
       {
         "id": "delin",
@@ -35,5 +47,5 @@
       }
     ]
   },
-  "scripts": { "test": "node --test tests/grammar.test.mjs" }
+  "scripts": { "test": "node --test tests/*.test.mjs" }
 }
