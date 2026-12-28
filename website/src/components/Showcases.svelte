@@ -1,6 +1,6 @@
 <script>
-  import { SCENARIOS, FEATURE_MATRIX } from "../lib/scenarios.js"
-  import { highlightTokens } from "../lib/highlight.js"
+  import { SCENARIOS, FEATURE_MATRIX } from "#/lib/scenarios.js"
+  import { highlightTokens } from "#/lib/highlight.js"
 
   const formats = [
     ["delin", "Delin", "dln"],
