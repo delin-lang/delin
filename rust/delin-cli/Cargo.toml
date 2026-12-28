@@ -1,14 +1,16 @@
 [package]
 name = "delin-cli"
 version = "0.1.0"
+
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
 categories = ["command-line-utilities", "config", "development-tools"]
 description = "Command-line tool for validating, formatting, and converting Delin (.dln) files"
 keywords = ["config", "configuration", "data", "formatter", "json"]
-edition.workspace = true
-license.workspace = true
-readme.workspace = true
-repository.workspace = true
-rust-version.workspace = true
+readme = "README.md"
 
 [[bin]]
 name = "delin"
