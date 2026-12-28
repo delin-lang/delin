@@ -1,63 +1,50 @@
 <script>
   import Layout from "./Layout.svelte"
-  import Ecosystem from "./Ecosystem.svelte"
 
-  const commands = [
-    "cargo add delin",
-    "cargo install delin-cli",
-    "pip install delin",
-    "npm install delin",
-    "code --install-extension delin-lang.vscode-delin",
+  const resources = [
+    ["Rust Library", "crates.io · delin", "https://crates.io/crates/delin"],
+    ["Command-Line Tool", "crates.io · delin-cli", "https://crates.io/crates/delin-cli"],
+    ["Python", "PyPI · delin", "https://pypi.org/project/delin/"],
+    ["JavaScript / TypeScript", "GitHub · js/", "https://github.com/delin-lang/delin/tree/main/js"],
+    ["VS Code Extension", "Marketplace · delin-lang.vscode-delin", "https://marketplace.visualstudio.com/items?itemName=delin-lang.vscode-delin"],
+    ["Specification", "RFC 5234 ABNF", "./spec.html"],
+    ["Conformance Suite", "GitHub · conformance/", "https://github.com/delin-lang/delin/tree/main/conformance/"],
+    ["Brand Kit", "GitHub · brand/", "https://github.com/delin-lang/delin/tree/main/brand/"],
   ]
-  let timer
-  let copied = $state("")
-  let failed = $state(false)
-
-  async function copy(command) {
-    try {
-      await navigator.clipboard.writeText(command)
-      failed = false
-      copied = command
-      clearTimeout(timer)
-      timer = setTimeout(() => copied = "", 1800)
-    } catch {
-      failed = true
-      copied = ""
-    }
-  }
 </script>
 
 <Layout active="ecosystem">
   <section>
-    <h1>Install</h1>
-    <div class="card">
-      {#each commands as command (command)}
-        <button type="button" onclick={() => copy(command)} aria-label="Copy {command}">
-          <code>{command}</code>
-          <span aria-live="polite">{copied === command ? "Copied" : "Copy"}</span>
-        </button>
+    <h1>Ecosystem</h1>
+    <p>Packages, editor support, specification and conformance tests for Delin.</p>
+    <div class="resources">
+      {#each resources as [title, destination, href] (href)}
+        <a class="card" {href}>
+          <strong>{title}<span aria-hidden="true">{href.startsWith("./") ? "→" : "↗"}</span></strong>
+          <small>{destination}</small>
+        </a>
       {/each}
     </div>
-    {#if failed}<p role="alert">Clipboard unavailable. Select the command to copy it.</p>{/if}
   </section>
-  <Ecosystem />
 </Layout>
 
 <style>
-  .card { margin-top: 24px; overflow: hidden; }
-  button {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    width: 100%;
-    padding: 14px 18px;
-    text-align: left;
-    outline-offset: -3px;
+  p { margin: 12px 0 28px; }
+  .resources { display: grid; gap: 14px; }
+  a {
+    padding: 20px;
+    text-decoration: none;
+    color: var(--text-primary);
   }
-  button + button { border-top: 1px solid var(--border); }
-  button:hover { background: var(--bg-hover); }
-  code { overflow-wrap: anywhere; user-select: all; }
-  span { color: var(--accent); font-size: 13px; }
-  p { margin-top: 12px; color: var(--warn); }
+  a:hover { background: var(--bg-hover); border-color: var(--accent-border); }
+  strong { display: flex; justify-content: space-between; gap: 8px; font-size: 16px; }
+  span { color: var(--accent); }
+  small { display: block; margin-top: 8px; font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
+
+  @media (min-width: 600px) {
+    .resources { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1120px) {
+    .resources { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
 </style>

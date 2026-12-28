@@ -13,8 +13,8 @@ test("the distribution contains all pages and local assets", async () => {
     assert.ok(assets.some(asset => asset.isFile() && asset.name.endsWith(extension)), extension)
   }
   for (const path of [
-    "index.html", "compare.html", "playground.html", "ecosystem.html",
-    "brand/logo-transparent.svg", "favicon.svg", "delin_wasm.wasm",
+    "index.html", "compare.html", "playground.html", "spec.html", "ecosystem.html",
+    "brand/logo-transparent.svg", "favicon.svg", "delin_wasm.wasm", "delin.abnf",
   ]) {
     const file = await stat(new URL(path, dist))
     assert.ok(file.isFile() && file.size > 0, path)

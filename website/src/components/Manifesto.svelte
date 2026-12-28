@@ -18,10 +18,10 @@ query:
 <Layout active="manifesto">
   <article>
     <header>
-      <div class="eyebrow">DELIN (.DLN) · MANIFESTO</div>
+      <div class="eyebrow">DELIN · MANIFESTO</div>
       <h1>Static data with explicit boundaries.</h1>
       <p>When you review a change to a config, schema or data document, you should be able to tell which value changed and where it belongs. Every tool that reads the file should see the same data.</p>
-      <p>Delin (<code>.dln</code>, from <em>delineate</em>) is a static data language with explicit lexical boundaries. Whether you are writing a schema, a service config, a catalog or structured data, it should be comfortable to edit by hand and predictable to parse or generate, without turning into a programming language.</p>
+      <p>Delin is a static data language with explicit lexical boundaries. Whether you are writing a schema, a service config, a catalog or structured data, it should be comfortable to edit by hand and predictable to parse or generate, without turning into a programming language.</p>
       <nav class="actions" aria-label="Explore Delin">
         <a href="./compare.html">
           <span class="action-title">Compare Examples <span aria-hidden="true">→</span></span>
@@ -32,7 +32,7 @@ query:
           <span class="action-desc">Format & convert in browser</span>
         </a>
         <a href="./ecosystem.html">
-          <span class="action-title">Install <span aria-hidden="true">→</span></span>
+          <span class="action-title">Ecosystem <span aria-hidden="true">→</span></span>
           <span class="action-desc">Rust, Python, JS & VS Code</span>
         </a>
       </nav>
@@ -68,7 +68,7 @@ query:
         <li>No implicit type guessing or heuristics for unquoted strings.</li>
         <li>No stateful <code>[section]</code> or <code>[[array]]</code> headers.</li>
       </ul>
-      <p>Data and computation belong in separate layers. When you need logic, generate <code>.dln</code> from code. The resulting file remains a self-contained value anyone can inspect.</p>
+      <p>Data and computation belong in separate layers. When you need logic, generate Delin from code. The resulting file remains a self-contained value anyone can inspect.</p>
     </section>
   </article>
 </Layout>

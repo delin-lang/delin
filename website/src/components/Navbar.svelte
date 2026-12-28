@@ -3,6 +3,7 @@
     { id: "manifesto", label: "Manifesto", href: "./" },
     { id: "compare", label: "Compare", href: "./compare.html" },
     { id: "playground", label: "Playground", href: "./playground.html" },
+    { id: "spec", label: "Spec", href: "./spec.html" },
     { id: "ecosystem", label: "Ecosystem", href: "./ecosystem.html" },
     { label: "GitHub ↗", href: "https://github.com/delin-lang/delin" },
   ]
