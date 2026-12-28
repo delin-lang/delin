@@ -1,0 +1,8 @@
+a: # before colon
+  # before value
+  1
+b: {
+  note:
+    \\text
+  c: 2
+}

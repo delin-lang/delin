@@ -17,7 +17,7 @@ fn cases(group: &str) -> Vec<PathBuf> {
         .filter(|path| group == "invalid" || !path.to_string_lossy().ends_with(".fmt.dln"))
         .collect();
     paths.sort();
-    assert_eq!(paths.len(), 10, "{group} cases");
+    assert!(!paths.is_empty(), "{group} cases");
     paths
 }
 

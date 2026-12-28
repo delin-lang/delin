@@ -1,0 +1,7 @@
+a: 1
+# note
+b:
+  \\one
+  \\two
+  \\three
+c: 3

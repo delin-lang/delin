@@ -8,6 +8,10 @@ All significant user-visible changes to the `delin` Rust library crate will be d
 
 * Decouple `delin` versioning and crates.io releases (`rust-v*.*.*`) from `delin-cli`.
 
+### Bug fixes
+
+* Normalize `-0.0` to `0.0` in `Decimal`'s `Display` output so canonical formatting matches `Decimal` equality/hashing and the Python and JavaScript implementations.
+
 ## v0.1.0 (2026-12-28)
 
 Initial release:
