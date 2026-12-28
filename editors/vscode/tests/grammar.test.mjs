@@ -19,8 +19,22 @@ test("extension registers the standalone Delin grammar and configuration", () =>
   assert.deepEqual(manifest.repository, { type: "git", url: "https://github.com/delin-lang/delin" });
   assert.deepEqual(manifest.engines, { vscode: "^1.85.0" });
   assert.deepEqual(manifest.categories, ["Programming Languages"]);
-  assert.deepEqual(manifest.scripts, { test: "node --test tests/grammar.test.mjs" });
-  assert.deepEqual(Object.keys({ ...manifest.dependencies, ...manifest.devDependencies }), []);
+  assert.equal(manifest.main, "./extension.js");
+  assert.equal(manifest.browser, manifest.main);
+  assert.deepEqual(manifest.scripts, { test: "node --test tests/*.test.mjs" });
+  assert.equal(manifest.dependencies, undefined);
+  assert.equal(manifest.devDependencies, undefined);
+  assert.equal(manifest.contributes.keybindings, undefined);
+  assert.deepEqual(manifest.contributes.commands, [
+    { command: "delin.toggleBlockString", title: "Toggle \\\\ Block String", category: "Delin" },
+    { command: "delin.pasteAsBlockString", title: "Paste as \\\\ Block String", category: "Delin" },
+  ]);
+  assert.deepEqual(manifest.contributes.menus, {
+    "editor/context": [
+      { command: "delin.toggleBlockString", when: "editorLangId == delin", group: "delin@1" },
+      { command: "delin.pasteAsBlockString", when: "editorLangId == delin", group: "delin@2" },
+    ],
+  });
   assert.deepEqual(manifest.contributes.languages, [{
     id: "delin", aliases: ["Delin", "delin"], extensions: [".dln"],
     configuration: "./language-configuration.json",
@@ -33,6 +47,14 @@ test("extension registers the standalone Delin grammar and configuration", () =>
   assert.equal(grammar.name, "Delin");
   assert.equal(grammar.scopeName, "source.delin");
   assert.deepEqual(grammar.fileTypes, ["dln"]);
+});
+
+test("Enter continues only lines starting with a block marker after indentation", () => {
+  const [rule] = config.onEnterRules;
+  assert.deepEqual(rule.action, { indent: "none", appendText: "\\\\" });
+  const before = new RegExp(rule.beforeText);
+  for (const line of ["\\\\", " \t\\\\text", "\\\\# raw", "\\\\a\u2028b"]) assert.match(line, before);
+  for (const line of ["", "  \\single", "key: \\\\", "# \\\\"]) assert.doesNotMatch(line, before);
 });
 
 test("language configuration pairs, folding markers and word selection", () => {

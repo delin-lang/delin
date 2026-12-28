@@ -44,7 +44,7 @@ jobs:
       - run: RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path rust/Cargo.toml --workspace --no-deps --all-features
       - run: taplo fmt --check
       - run: typos
-      - run: node --test editors/vscode/tests/grammar.test.mjs
+      - run: node --test editors/vscode/tests/*.test.mjs
       - run: cargo build --manifest-path rust/Cargo.toml --release -p delin-cli && node conformance/runner.mjs --decoder "./rust/target/release/delin to-json" --formatter "./rust/target/release/delin fmt" --from-json "./rust/target/release/delin from-json"
       - run: npm --prefix website ci && npm --prefix website run build && npm --prefix website test
 

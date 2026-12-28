@@ -71,7 +71,7 @@ node --test js/tests/delin.test.mjs
 node conformance/runner.mjs --decoder "node js/bin/delin.mjs to-json" --formatter "node js/bin/delin.mjs fmt" --from-json "node js/bin/delin.mjs from-json"
 npm --prefix website ci
 npm --prefix website run build
-node --test editors/vscode/tests/grammar.test.mjs website/tests/wasm.test.mjs
+node --test editors/vscode/tests/*.test.mjs website/tests/wasm.test.mjs
 taplo fmt --check
 typos
 ```

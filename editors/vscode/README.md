@@ -7,7 +7,7 @@ TextMate grammar (`source.delin`) and language configuration for **Delin** (`.dl
 - **Key paths and dotted folding**: Distinguishes bare keys, `$`-prefixed meta keys (`$schema`, `$defs`, `$ref`), quoted keys (`"http.status"`), and unquoted path-folding dots (`server.http`).
 - **Zig-style `\\` raw block strings**: Highlights leading `\\` markers and raw content greedily to end of line without escape processing or `#` comment interference, while flagging illegal mid-line `\\`.
 - **RFC 8259 values and escapes**: Highlights double-quoted strings, valid `\uXXXX` and JSON escapes, invalid escape sequences, integers, floats, booleans, `null`, and `#` line comments.
-- **Editor ergonomics**: Configures `#` line comments, `{}` and `[]` bracket matching and folding, quote auto-closing, and Delin word selection.
+- **Editor ergonomics**: Configures `#` line comments, `{}` and `[]` bracket matching and folding, quote auto-closing, Delin word selection, Enter auto-continuation on `\\` raw block lines, and commands (`Delin: Toggle \\ Block String` and `Delin: Paste as \\ Block String`) in both VS Code Desktop and VS Code Web.
 
 ## Local Installation (VS Code / Cursor / Antigravity)
 
@@ -40,5 +40,5 @@ const highlighter = await createHighlighter({
 Run the zero-dependency Node test suite from `editors/vscode`:
 
 ```sh
-node --test tests/grammar.test.mjs
+node --test tests/*.test.mjs
 ```
