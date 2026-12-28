@@ -4,7 +4,7 @@
 
 # Delin (`.dln`)
 
-**Delin** is a line- and lexical-block-delimited, indentation-insensitive static data notation for configs, schemas, and structured documents, with zero-dependency Rust, Python, and JavaScript implementations, a cross-language conformance suite, TextMate highlighter, and live WebAssembly playground.
+**Delin** is a line- and lexical-block-delimited, indentation-insensitive static data notation for configs, schemas, and structured documents, with zero-dependency Rust, Go, Python, and JavaScript implementations, a cross-language conformance suite, TextMate highlighter, and live WebAssembly playground.
 
 ## Why Delin
 
@@ -139,6 +139,7 @@ clusters: [{
 | [rust/delin](rust/delin)           | Zero-dependency core Rust library (`delin`) with optional `serde` integration.                                         |
 | [rust/delin-cli](rust/delin-cli)   | Zero-dependency command-line tool (`delin-cli`) providing the `delin` binary (`check`, `fmt`, `to-json`, `from-json`). |
 | [rust/delin-wasm](rust/delin-wasm) | Zero-dependency WebAssembly bridge (`delin-wasm`) targeting `wasm32-unknown-unknown`.                                  |
+| [go](go)                           | Zero-dependency Go 1.24+ library (`delin`) and command-line tool (`cmd/delin`).                                        |
 | [python](python)                   | Zero-dependency Python 3.10+ library and command-line tool (`delin`) with PEP 561 `py.typed` metadata.                 |
 | [js](js)                           | Zero-dependency JavaScript/TypeScript ESM package and command-line tool (`@delin-lang/delin`).                         |
 | [editors/vscode](editors/vscode)   | Zero-dependency VS Code / Cursor / Antigravity extension and universal TextMate / Shiki grammar (`source.delin`).      |
@@ -201,6 +202,36 @@ fn main() -> delin::Result<()> {
     let text = delin::to_string(&cfg)?;
     assert_eq!(text, "port: 8080\n");
     Ok(())
+}
+```
+
+## Go Library Usage
+
+Add `github.com/delin-lang/delin/go` (Go 1.24+, zero runtime dependencies; see [go/README.md](go/README.md) for `Document` formatting, `Int128`/`Decimal`, JSON helpers, and `cmd/delin`):
+
+```sh
+go get github.com/delin-lang/delin/go@latest
+```
+
+```go
+package main
+
+import (
+	"fmt"
+
+	"github.com/delin-lang/delin/go/delin"
+)
+
+type Config struct {
+	Port int `delin:"port"`
+}
+
+func main() {
+	var cfg Config
+	if err := delin.Unmarshal([]byte("port: 8080\n"), &cfg); err != nil {
+		panic(err)
+	}
+	fmt.Println(cfg.Port)
 }
 ```
 
