@@ -1,10 +1,8 @@
 <p align="left">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="brand/wordmark-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="brand/wordmark-light.svg" />
-    <img src="brand/wordmark-light.svg" width="320" alt="Delin (.dln)" />
-  </picture>
+  <img src="brand/logo-transparent.svg" width="64" alt="Delin" />
 </p>
+
+# Delin (`.dln`)
 
 **Delin** (`.dln`, from *delineate*) is a line- and lexical-block-delimited, indentation-insensitive static data and configuration language with zero-dependency Rust, Python, and JavaScript implementations, a cross-language conformance suite, TextMate highlighter, and live WebAssembly playground.
 

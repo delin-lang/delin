@@ -35,7 +35,8 @@ The Delin emblem encodes the language's three signature syntactic primitives in 
 
 ## Usage Guidelines
 
-- Pair [wordmark-dark.svg](wordmark-dark.svg) and [wordmark-light.svg](wordmark-light.svg) in Markdown `<picture>` blocks using `(prefers-color-scheme: dark)` and `(prefers-color-scheme: light)` media queries.
+- For Markdown READMEs and documentation rendered on platforms where a user's OS color scheme can differ from the site theme (such as GitHub), pair [logo-transparent.svg](logo-transparent.svg) with native heading text instead of `<picture>` `prefers-color-scheme` wordmark switches so foreground text always matches the host surface.
+- Pair [wordmark-dark.svg](wordmark-dark.svg) and [wordmark-light.svg](wordmark-light.svg) only when you control the surface background explicitly.
 - Use [logo-transparent.svg](logo-transparent.svg) (`#18B2F2` twin `\\` strokes, `#3B82F6` `D` arc, and `#F59E0B` dot on a transparent canvas) when a single asset must maintain crisp contrast across both light and dark surfaces, such as the GitHub organization avatar and website navigation header.
 - Keep clear space equal to at least half the dot radius around the symbol mark, and never alter stroke proportions, tilt angles, or palette pairings.
 - Use [favicon.svg](favicon.svg) for browser favicons and small UI avatars where 16px-32px legibility benefits from heavier stroke weights.
