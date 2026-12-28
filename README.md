@@ -6,7 +6,7 @@
   </picture>
 </p>
 
-**Delin** (`.dln`, from *delineate*) is a line- and lexical-block-delimited, indentation-insensitive static data and configuration language with a zero-dependency Rust reference implementation, cross-language conformance suite, TextMate highlighter, and live WebAssembly playground.
+**Delin** (`.dln`, from *delineate*) is a line- and lexical-block-delimited, indentation-insensitive static data and configuration language with zero-dependency Rust, Python, and JavaScript implementations, a cross-language conformance suite, TextMate highlighter, and live WebAssembly playground.
 
 ## Why Delin
 
@@ -141,6 +141,8 @@ clusters: [{
 | [rust/delin](rust/delin)           | Zero-dependency core Rust library (`delin`) with optional `serde` integration.                                         |
 | [rust/delin-cli](rust/delin-cli)   | Zero-dependency command-line tool (`delin-cli`) providing the `delin` binary (`check`, `fmt`, `to-json`, `from-json`). |
 | [rust/delin-wasm](rust/delin-wasm) | Zero-dependency WebAssembly bridge (`delin-wasm`) targeting `wasm32-unknown-unknown`.                                  |
+| [python](python)                   | Zero-dependency Python 3.10+ library and command-line tool (`delin`) with PEP 561 `py.typed` metadata.                 |
+| [js](js)                           | Zero-dependency JavaScript/TypeScript ESM package and command-line tool (`delin` / `@delin-lang/delin`).               |
 | [editors/vscode](editors/vscode)   | Zero-dependency VS Code / Cursor / Antigravity extension and universal TextMate / Shiki grammar (`source.delin`).      |
 | [website](website)                 | Official static website, interactive format showcases, syntax highlighting anatomy, and live WebAssembly playground.   |
 | [brand](brand)                     | Official SVG brand kit (`logo-*`, `mark-*`, `wordmark-*`, `favicon.svg`) and usage guidelines.                         |
@@ -202,6 +204,39 @@ fn main() -> delin::Result<()> {
     assert_eq!(text, "port: 8080\n");
     Ok(())
 }
+```
+
+## Python Library Usage
+
+Install `delin` on Python 3.10+ (zero runtime dependencies; see [python/README.md](python/README.md) for stream APIs, `Document` formatting, and JSON helpers):
+
+```sh
+python -m pip install delin
+```
+
+```python
+import delin
+
+config = delin.loads("server.port: 8080\n")
+assert config["server"]["port"] == 8080
+assert delin.format_str("server.port :  8080 , ") == "server.port: 8080\n"
+```
+
+## JavaScript / TypeScript Usage
+
+Install `delin` (or `@delin-lang/delin`) on Node.js 20+ (zero runtime dependencies, ES modules with TypeScript declarations; see [js/README.md](js/README.md)):
+
+```sh
+npm install delin
+```
+
+```js
+import { format, parse, toJson } from "delin";
+
+const source = "server.port: 8080\n";
+const config = parse(source);
+console.log(config.server.port, toJson(source));
+console.log(format("server.port :  8080 , "));
 ```
 
 ## Command-Line Tool (`delin-cli`)
