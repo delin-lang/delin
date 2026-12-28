@@ -1,0 +1,60 @@
+name: Publish JavaScript package
+
+on:
+  push:
+    tags: ["js-v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      publish_scoped:
+        description: Publish @delin-lang/delin from the selected release tag
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: release-js-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+      - name: Verify release tag and main branch ancestry
+        if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.publish_scoped)
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./js/package.json').version")
+          if [[ "${GITHUB_REF}" != "refs/tags/js-v${VERSION}" ]]; then
+            echo "Expected refs/tags/js-v${VERSION}, got ${GITHUB_REF}" >&2
+            exit 1
+          fi
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          git merge-base --is-ancestor HEAD origin/main
+      - run: node --test js/tests/delin.test.mjs
+      - run: node conformance/runner.mjs --decoder "node js/bin/delin.mjs to-json" --formatter "node js/bin/delin.mjs fmt" --from-json "node js/bin/delin.mjs from-json"
+      - name: Pack dry-run
+        working-directory: js
+        run: npm pack --dry-run
+      - name: Publish delin
+        if: github.event_name == 'push'
+        working-directory: js
+        run: npm publish --provenance --access public
+      - name: Publish @delin-lang/delin
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_scoped
+        working-directory: js
+        run: |
+          npm pkg set name=@delin-lang/delin
+          npm publish --provenance --access public

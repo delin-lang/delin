@@ -4,6 +4,8 @@
     ["Conformance Suite", "conformance/"],
     ["Rust Library", "rust/delin"],
     ["Command-Line Tool", "rust/delin-cli"],
+    ["Python", "python/"],
+    ["JavaScript / TypeScript", "js/"],
     ["Editor Highlighter", "editors/vscode"],
     ["Brand Kit", "brand/"],
   ]
