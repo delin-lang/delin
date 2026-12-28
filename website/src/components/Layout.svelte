@@ -1,26 +1,21 @@
 <script>
-  import Navbar from "./components/Navbar.svelte"
-  import Hero from "./components/Hero.svelte"
-  import WhyDelin from "./components/WhyDelin.svelte"
-  import Showcases from "./components/Showcases.svelte"
-  import SyntaxAnatomy from "./components/SyntaxAnatomy.svelte"
-  import Playground from "./components/Playground.svelte"
-  import Ecosystem from "./components/Ecosystem.svelte"
+  import Navbar, { links } from "./Navbar.svelte"
+
+  let { active, children } = $props()
 </script>
 
-<main class="container">
-  <Navbar />
-  <Hero />
-  <WhyDelin />
-  <Showcases />
-  <SyntaxAnatomy />
-  <Playground />
-  <Ecosystem />
+<div class="container">
+  <Navbar {active} />
+  <main>
+    {@render children()}
+  </main>
   <footer>
-    <strong>Delin · .dln</strong>
-    <a href="#app">Back to top ↑</a>
+    <span>Delin · .dln</span>
+    {#each links as link (link.href)}
+      <a href={link.href}>{link.label}</a>
+    {/each}
   </footer>
-</main>
+</div>
 
 <style>
   main :global(section) {
@@ -82,13 +77,23 @@
     background: var(--accent-soft);
   }
 
+  .container { display: flex; flex-direction: column; min-height: 100vh; }
+  main { flex: 1; }
+
   footer {
     display: flex;
-    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 20px;
     border-top: 1px solid var(--border);
     color: var(--text-muted);
+    font-size: 13px;
     padding: 24px 0;
   }
 
-  a { color: var(--accent); text-decoration: none; }
+  span { margin-right: auto; }
+  a { color: inherit; text-decoration: none; }
+  a:hover { color: var(--accent); }
+  @media (max-width: 620px) {
+    span { width: 100%; }
+  }
 </style>

@@ -5,12 +5,15 @@ import { fileURLToPath } from "node:url"
 import { defineConfig } from "vite"
 import { svelte } from "@sveltejs/vite-plugin-svelte"
 
+const websiteDir = fileURLToPath(new URL("./", import.meta.url))
 const rootDir = fileURLToPath(new URL("../", import.meta.url))
 const brandDir = path.resolve(rootDir, "brand")
+const specPath = path.resolve(rootDir, "spec/delin.abnf")
 const wasmPath = path.resolve(rootDir, "rust/target/wasm32-unknown-unknown/release/delin_wasm.wasm")
 const faviconPath = path.resolve(brandDir, "favicon.svg")
 
 function assetPath(url) {
+  if (url === "/delin.abnf") return specPath
   if (url === "/delin_wasm.wasm") return wasmPath
   if (url === "/favicon.svg") return faviconPath
   if (!url.startsWith("/brand/")) return
@@ -24,6 +27,14 @@ function assetPath(url) {
 function delinAssets() {
   return {
     name: "delin-assets",
+    resolveId(id) {
+      if (id === "virtual:delin-spec") return "\0virtual:delin-spec"
+    },
+    load(id) {
+      if (id !== "\0virtual:delin-spec") return
+      this.addWatchFile(specPath)
+      return `export default ${JSON.stringify(readFileSync(specPath, "utf8"))}`
+    },
     buildStart() {
       execFileSync("cargo", [
         "build", "--manifest-path", path.resolve(rootDir, "rust/Cargo.toml"),
@@ -35,7 +46,10 @@ function delinAssets() {
         if (req.method !== "GET" && req.method !== "HEAD") return next()
         const file = assetPath(req.url.split("?", 1)[0])
         if (!file || !statSync(file, { throwIfNoEntry: false })?.isFile()) return next()
-        res.setHeader("Content-Type", file === wasmPath ? "application/wasm" : "image/svg+xml; charset=utf-8")
+        let contentType = "image/svg+xml; charset=utf-8"
+        if (file === wasmPath) contentType = "application/wasm"
+        if (file === specPath) contentType = "text/plain; charset=utf-8"
+        res.setHeader("Content-Type", contentType)
         res.end(req.method === "HEAD" ? undefined : readFileSync(file))
       })
     },
@@ -44,6 +58,7 @@ function delinAssets() {
         this.emitFile({ type: "asset", fileName, source: readFileSync(file) })
       }
       emit("delin_wasm.wasm", wasmPath)
+      emit("delin.abnf", specPath)
       emit("favicon.svg", faviconPath)
       for (const entry of readdirSync(brandDir, { withFileTypes: true })) {
         if (entry.isFile() && entry.name.endsWith(".svg")) {
@@ -54,4 +69,18 @@ function delinAssets() {
   }
 }
 
-export default defineConfig({ plugins: [svelte(), delinAssets()], base: "./" })
+export default defineConfig({
+  plugins: [svelte(), delinAssets()],
+  base: "./",
+  build: {
+    rollupOptions: {
+      input: {
+        index: path.resolve(websiteDir, "index.html"),
+        compare: path.resolve(websiteDir, "compare.html"),
+        playground: path.resolve(websiteDir, "playground.html"),
+        spec: path.resolve(websiteDir, "spec.html"),
+        ecosystem: path.resolve(websiteDir, "ecosystem.html"),
+      },
+    },
+  },
+})
