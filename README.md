@@ -222,7 +222,7 @@ assert delin.format_str("server.port :  8080 , ") == "server.port: 8080\n"
 
 ## JavaScript / TypeScript Usage
 
-Install `@delin-lang/delin` on Node.js 20+ (zero runtime dependencies, ES modules with TypeScript declarations; see [js/README.md](js/README.md)):
+Install `@delin-lang/delin` on Node.js 22+ (zero runtime dependencies, ES modules with TypeScript declarations; see [js/README.md](js/README.md)):
 
 ```sh
 npm install @delin-lang/delin

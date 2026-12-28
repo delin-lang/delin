@@ -29,7 +29,7 @@
   },
   "files": ["src/", "bin/", "README.md", "LICENSE-MIT", "LICENSE-APACHE"],
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "keywords": ["delin", "dln", "config", "configuration", "json", "formatter", "parser"],
   "scripts": {
