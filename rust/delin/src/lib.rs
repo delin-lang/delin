@@ -1,6 +1,6 @@
-//! **Delin** (`.dln`) — a line- and lexical-block-delimited, human-friendly,
-//! deterministic roundtrip (`Text ⇄ Value/JSON`) static data and configuration
-//! language.
+//! **Delin** (`.dln`): a line- and lexical-block-delimited, human-friendly,
+//! deterministic roundtrip (`Text ⇄ Value/JSON`) static data
+//! notation.
 //!
 //! Delin is a 100% strict *syntactic* superset of RFC 8259 JSON, paired with
 //! deterministic semantic validation where RFC 8259 leaves limits or behavior

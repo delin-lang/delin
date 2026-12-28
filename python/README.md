@@ -1,6 +1,6 @@
 # Delin for Python
 
-`delin` parses, formats, and converts [Delin](https://delin-lang.github.io/delin/) configuration files on Python 3.10 and later. It uses only the standard library at runtime.
+`delin` parses, formats, and converts [Delin](https://delin-lang.github.io/delin/) static data files on Python 3.10 and later. It uses only the standard library at runtime.
 
 ```sh
 python -m pip install delin
