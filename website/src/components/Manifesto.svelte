@@ -21,7 +21,7 @@ query:
       <div class="eyebrow">DELIN (.DLN) · MANIFESTO</div>
       <h1>Static data with explicit boundaries.</h1>
       <p>When you review a configuration change, you should be able to tell which value changed and where it belongs. Every tool that reads the file should see the same data.</p>
-      <p>Delin (<code>.dln</code>, from <em>delineate</em>) is a strict superset of RFC 8259 JSON. It keeps lexical boundaries explicit. We want to make configuration easier to write without turning it into a programming language.</p>
+      <p>Delin (<code>.dln</code>, from <em>delineate</em>) is a static configuration language with explicit lexical boundaries. We want configuration that is comfortable to write by hand and predictable to parse or generate, without turning it into a programming language.</p>
     </header>
 
     <section>
@@ -35,10 +35,10 @@ query:
       <h2>What Delin Does Instead</h2>
       <ol>
         <li><strong>Mark every boundary.</strong> Braces <code>{"{}"}</code> enclose objects and brackets <code>[]</code> enclose arrays. Indentation never changes the structure.</li>
-        <li><strong>Accept 100% of RFC 8259 JSON syntax.</strong> Start with an existing JSON document and edit it in place. The data model stays the same.</li>
         <li><strong>Keep related settings together.</strong> Use <code>#</code> for comments, omit commas between lines or leave a trailing comma. Keys like <code>$schema</code> and <code>$ref</code> can stand bare. Dotted paths fold into nested objects. Conflicts are errors, including attempts to reopen an explicit <code>{"{ ... }"}</code> object after it closes.</li>
         <li><strong>Write raw text line by line.</strong> Borrowing from Zig, Delin takes everything after a <code>\\</code> prefix literally, including quotes, backslashes and <code>#</code>. There’s no closing delimiter to collide with the text.</li>
         <li><strong>Round-trip predictably.</strong> The parser reads the input in a single <code>O(N)</code> pass with no external I/O. Signed 128-bit integers remain exact and distinct from finite floats. Formatting preserves comments and folded paths. Parse the result for the same value, or format it again for identical bytes.</li>
+        <li><strong>Accept 100% of RFC 8259 JSON syntax.</strong> As a consequence of keeping the data model simple and delimiters explicit, any valid JSON document parses unchanged. Existing schemas and files work without a separate migration step.</li>
       </ol>
       <figure class="card">
         <figcaption class="card-header">service.dln</figcaption>
