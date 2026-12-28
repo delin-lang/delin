@@ -7,11 +7,11 @@ TextMate grammar (`source.delin`) and language configuration for **Delin** (`.dl
 - **Key paths and dotted folding**: Distinguishes bare keys, `$`-prefixed meta keys (`$schema`, `$defs`, `$ref`), quoted keys (`"http.status"`), and unquoted path-folding dots (`server.http`).
 - **Zig-style `\\` raw block strings**: Highlights leading `\\` markers and raw content greedily to end of line without escape processing or `#` comment interference, while flagging illegal mid-line `\\`.
 - **RFC 8259 values and escapes**: Highlights double-quoted strings, valid `\uXXXX` and JSON escapes, invalid escape sequences, integers, floats, booleans, `null`, and `#` line comments.
-- **Editor ergonomics**: Configures `#` line comments, `{}` and `[]` bracket matching/folding, quote auto-closing, and Delin word selection.
+- **Editor ergonomics**: Configures `#` line comments, `{}` and `[]` bracket matching and folding, quote auto-closing, and Delin word selection.
 
 ## Local Installation (VS Code / Cursor / Antigravity)
 
-Symlink or copy this directory into your editor extensions folder, or run with `--extensionDevelopmentPath`:
+Symlink or copy this directory into your editor extensions folder, or launch with `--extensionDevelopmentPath`:
 
 ```sh
 code --extensionDevelopmentPath="$(pwd)/editors/vscode"

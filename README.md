@@ -1,100 +1,149 @@
-# Delin
+<p align="left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/wordmark-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="brand/wordmark-light.svg" />
+    <img src="brand/wordmark-light.svg" width="320" alt="Delin (.dln)" />
+  </picture>
+</p>
 
-**Delin** (`.dln`, from *delineate*) is a line- and lexical-block-delimited, indentation-insensitive static data and configuration language and zero-dependency Rust crate.
+**Delin** (`.dln`, from *delineate*) is a line- and lexical-block-delimited, indentation-insensitive static data and configuration language with a zero-dependency Rust reference implementation, cross-language conformance suite, TextMate highlighter, and live WebAssembly playground.
 
-## Design Principles
+## Why Delin
 
-- **Deterministic `Text ⇄ Value/JSON` roundtrip**: Every `.dln` document maps deterministically in `O(N)` time with zero external I/O to a unique JSON-equivalent data tree (`Value`), and every `Value` renders back to idiomatic, canonical `.dln`.
-- **Line- and lexical-block-delimited**: Indentation is never semantically significant. Explicit `{ ... }` and `[ ... ]` blocks define lexical scopes, while top-level configuration files can omit the outermost braces.
-- **100% strict syntactic superset of RFC 8259 JSON**: Every valid RFC 8259 JSON document (minified or pretty-printed, with `\r`, `\n`, `\r\n`, `\t`, or space whitespace, empty keys `""`, UTF-16 surrogate escapes `\uD800..\uDBFF` + `\uDC00..\uDFFF`, and root scalars, arrays, or objects) is valid `.dln` verbatim.
-- **Deterministic semantic validation**: Where RFC 8259 leaves limits or edge cases to implementations, Delin enforces unique keys per lexical scope, valid paired UTF-16 surrogates, exact `i128` integer and finite IEEE 754 `f64` (`Decimal`) numeric bounds, and bounded nesting depth (`MAX_DEPTH = 128`).
-- **Explicit non-goals**: Pure static data only. Delin has zero variables, string interpolation, expressions or functions, `include`/`import` directives, implicit type guessing (like unquoted `yes`/`no`/`on`/`off`), and stateful `[section]` or `[[array]]` headers.
+Configuration and structured data formats usually force an uncomfortable tradeoff between machine safety and human readability. Delin eliminates that tradeoff with four core guarantees:
 
-## Syntax Tour
+- **Indentation-insensitive lexical safety**: Explicit `{ ... }` and `[ ... ]` blocks define lexical scopes, while top-level files omit outermost braces. Copy-pasting or re-indenting blocks never silently alters structure.
+- **100% strict syntactic superset of RFC 8259 JSON**: Every valid JSON document (minified or pretty-printed, with `\r`/`\n`/`\r\n`/`\t`/space whitespace, empty keys `""`, UTF-16 surrogate pairs `\uD800..\uDBFF` + `\uDC00..\uDFFF`, and root scalars, arrays, or objects) is valid `.dln` verbatim.
+- **Zero-escape Zig `\\` raw blocks and dotted path folding**: Embed prompts, SQL queries, regular expressions, and Markdown without `\"` or `\\` escaping, and fold deep wrappers such as `spec.template.spec` cleanly while preserving per-scope conflict detection.
+- **Deterministic bidirectional roundtrip (`Text ⇄ Value/JSON`)**: Every `.dln` document parses in `O(N)` time with zero external I/O into a unique JSON-equivalent data tree, and formats back into canonical, comment-preserving `.dln`.
+- **Explicit non-goals**: Pure static data only. Delin has zero variables, string interpolation, expressions, functions, `include`/`import` directives, YAML implicit type guessing (`yes`/`no`/`on`/`off`), or stateful INI/TOML `[section]`/`[[array]]` headers.
 
-A typical configuration file uses an implicit top-level object, `#` line comments, bare keys, dotted path folding, Zig-style `\\` raw block strings, and hugged object arrays:
+## Delin vs JSON vs YAML vs TOML
+
+| Capability                      | Delin (`.dln`)                             | JSON                          | JSONC / JSON5                 | YAML                                      | TOML                                       |
+| ------------------------------- | ------------------------------------------ | ----------------------------- | ----------------------------- | ----------------------------------------- | ------------------------------------------ |
+| Indentation sensitivity         | None (lexical `{ ... }` / `[ ... ]`)       | None                          | None                          | High (2-space drift breaks nesting)       | None (stateful header cursor instead)      |
+| RFC 8259 JSON superset          | 100% strict syntactic superset             | Native                        | Partial (`JSON5` drops rules) | Partial (diverges on quoting/keys)        | Incompatible                               |
+| Line comments (`#`)             | Preserved by canonical formatter           | Forbidden                     | `//` / `/* */` (unformatted)  | Supported (formatter often drops)         | Supported                                  |
+| Zero-escape multiline strings   | Line-prefixed `\\` blocks                  | None (`\n` + `\"` escapes)    | Backslash continuation only   | Indented `\|-` / `>-` blocks              | `'''...'''` (vulnerable to `'''` inside)   |
+| Dotted key-path folding         | `server.http: { ... }` (conflict-checked)  | None                          | None                          | None                                      | Dotted keys + `[section]` state            |
+| Nested `Array<Struct>` syntax   | Hugged `[{ ... }, { ... }]`                | Verbose bracket staircase     | Verbose bracket staircase     | Dash-indent lists (`- key: val`)          | Stateful `[[a.b.c]]` headers               |
+| Duplicate & conflict validation | Strict per lexical scope                   | Implementation-defined        | Implementation-defined        | Implementation-defined                    | Rejects duplicates, complex table rules    |
+| Numeric precision & types       | Exact `i128` integers + finite `f64` float | Untyped IEEE 754 `number`     | IEEE 754 `number`             | Implicit `yes`/`no`/sexagesimal traps     | `i64` integer + `f64` float                |
+
+### Showcases
+
+#### 1. AI Agent System Prompt and Tool Schema
+
+Delin combines bare JSON Schema keys (`$schema`, `$defs`) with unescaped `\\` multiline prompts containing quotes, backslashes, and Markdown alongside compact hugged test `cases`:
 
 ```dln
-# Service configuration
-$schema: "https://example.com/service.schema.json"
-service: "orders-api"
-port: 8080
-sample_rate: 0.25
-enabled: true
+$schema: "https://example.com/agent-tool.schema.json"
+name: "sql-analyst"
+$defs.dialect: { enum: ["postgres", "duckdb"] }
 
-server.http: { host: "0.0.0.0", tls: true }
-server.internal: {
-  socket: "/var/run/orders.sock"
-  workers: 4
-}
+system_prompt:
+  \\You are a read-only SQL analyst.
+  \\Rules:
+  \\- Quote identifiers like "created_at" and escape regexes like \d+\.\d+.
+  \\- Reject writes (INSERT, UPDATE, DELETE) with JSON {"error": "read_only"}.
 
-tags: ["api", "v2"]
-"http.status": { "200": "ok", "503": "unavailable" }
-
-version_regex:
-  \\\d+\.\d+
-
-health_query:
-  \\SELECT id, status
-  \\FROM orders
-  \\WHERE created_at >= NOW() - INTERVAL '5 minutes'
-
-routes: [{
-  method: "GET"
-  path: "/health"
+cases: [{
+  input: "count active orders"
+  expect: { dialect: "postgres", read_only: true }
 }, {
-  method: "POST"
-  path: "/orders"
+  input: "drop table orders"
+  expect: { error: "read_only", allowed: false }
 }]
 ```
 
-### Root Values and Implicit Top-Level Object
+Compare with JSON (requires `\n`, `\"`, and `\\d+\\.\\d+` double-escaping across the prompt) or YAML (`|-` silently truncates or corrupts lines if any pasted snippet loses its indentation column).
 
-- **Implicit top-level object**: Top-level `path: value` entries omit outermost `{ ... }`, and an empty, whitespace-only, or comment-only document parses as the empty object `{}`.
-- **Arbitrary root values**: Any valid value (`{ ... }`, `[ ... ]`, `"..."`, `\\...`, number, `true`, `false`, or `null`) is valid as a standalone document root. At document root, `true`, `false`, `null`, or `"..."` followed by `.` or `:` starts an implicit top-level object entry, whereas followed only by whitespace, comments, and EOF it parses as a root scalar.
+#### 2. Database Table and Materialized View Catalog
 
-### Keys, Dotted Path Folding, and Conflict Rules
-
-- **Bare keys**: Identifiers matching `[A-Za-z_$][A-Za-z0-9_$-]*` require no quotes (covering standard identifiers and JSON Schema keys such as `$schema`, `$ref`, and `$defs`).
-- **Quoted keys**: Any RFC 8259 double-quoted string (`""`, `"200"`, `"a.b"`) is valid as a key. Bare `a` and quoted `"a"` denote the identical decoded key `"a"`.
-- **Dotted path folding**: Unquoted `.` separates path segments (`server.http: { host: "0.0.0.0" }` and `"server"."http": ...` fold into `{ "server": { "http": { "host": "0.0.0.0" } } }`), whereas `"a.b": 1` is a single literal key `"a.b"`.
-- **Lexical conflict rules (per `{ ... }` or top-level scope)**:
-  - Duplicate leaf keys and scalar/array-versus-object collisions are errors.
-  - Sibling folded paths sharing an **implicit** intermediate object merge deterministically in source order (`server.http: { ... }` followed by `server.internal: { ... }`).
-  - Once a key is closed by an **explicit `{ ... }` literal** (`server: { http: ... }`), any subsequent dotted path traversing `server` in that same scope (`server.internal: ...`) is an error.
-  - Conversely, once a key is opened **implicitly** by a dotted path (`server.internal: ...`), a subsequent explicit `server: { ... }` in that same scope is an error. Inner `{ ... }` literals introduce a fresh lexical scope.
-
-### Containers, Numbers, and Comments
-
-- **Objects**: Key-value pairs use `:` (`path : value`). Entries inside `{ ... }` or at the top level are separated by line breaks or `,` (with optional trailing `,`).
-- **Arrays**: Elements inside `[ ... ]` must be separated by `,` (line breaks alone do not separate elements); trailing `,` and free line breaks inside `[ ... ]` are permitted.
-- **Numbers**: Numbers follow RFC 8259 syntax strictly (no leading `+`, no leading zeros except `0`, no `NaN`/`Infinity`). Literals without a fraction or exponent parse as exact `i128` integers; literals with `.` or `e`/`E` parse as finite IEEE 754 `f64` values (`Decimal`).
-- **Comments**: `#` starts a line comment extending to the next line break or EOF.
-
-### Zig-Style `\\` Raw Block Strings
-
-Prefixing lines with `\\` writes zero-escape raw strings (ideal for SQL, shell snippets, or regular expressions such as `\\\d+\.\d+`):
-
-- Each `\\` line must begin on its own line (optional leading spaces/tabs before `\\`) and consumes characters greedily up to the line break or EOF.
-- Escape sequences (`\n`, `\"`, `\\`) are not interpreted, and `#`, `,`, `}`, and `]` on a `\\` line are literal string content rather than comments or delimiters.
-- `\n` is inserted only between adjacent `\\` lines; the final line break is not included in the value (append an empty `\\` line to include a trailing newline).
-- Because `\\` consumes to end of line, an array containing a block-string element places `,` on the following line:
+Mix single-line flat column specs with zero-escape multiline regex and SQL definitions in a single consistent structure:
 
 ```dln
-queries: [
-  \\SELECT 1
-  ,
-  \\SELECT 2
-]
+catalog: "analytics"
+tables: [{
+  name: "orders"
+  columns: [
+    { name: "id", type: "bigint", nullable: false },
+    {
+      name: "code"
+      type: "text"
+      check_regex:
+        \\^\d{4}-[A-Z]{2}\d+$
+    },
+  ]
+  refresh_sql:
+    \\SELECT id, code, created_at
+    \\FROM raw.orders
+    \\WHERE status != 'cancelled' # keep pending + settled
+}]
 ```
 
-### Canonical Formatting
+In TOML, nested arrays of tables split into distant `[[tables]]` and `[[tables.columns]]` headers; in YAML, `#` inside unquoted values starts a comment and `status: on` turns into a boolean unless quoted.
 
-The canonical formatter (`delin::format_str` / `delin fmt`) is idempotent and preserves `#` comments, intentional blank lines (collapsing consecutive blank lines to one), `implicit_root`, and folded dotted key paths:
+#### 3. Cloud and Kubernetes Manifests
 
-- Short, comment-free scalar arrays and flat objects (including flat inline scalar arrays and up to one level of nested flat sub-objects) render on a single line within 80 columns (`{ host: "0.0.0.0", tls: true }`, `{ name: "config", configMap: { name: "config" } }`, `["api", "v2"]`, `{}`, `[]`).
-- Printable multiline strings (without a same-line `#` trailing comment) render as indented `\\` block strings.
-- Comment-free arrays of multiline objects format with hugged brackets (`[{\n  ...\n}, {\n  ...\n}]`).
+Dotted path folding eliminates deep wrapper indentation (`spec.template.spec`) while inline flat objects keep volume and port definitions compact and immune to 2-space paste drift:
+
+```dln
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata: { name: "orders-api", namespace: "prod" }
+spec.replicas: 3
+spec.selector.matchLabels: { app: "orders-api" }
+spec.template.spec: {
+  containers: [{
+    name: "orders-api"
+    image: "ghcr.io/example/orders:1.4.2"
+    ports: [{ containerPort: 8080, name: "http" }]
+    volumeMounts: [{ name: "config", mountPath: "/etc/orders" }]
+  }]
+  volumes: [{ name: "config", configMap: { name: "orders-config" } }]
+}
+```
+
+#### 4. Multi-Layer Gateway Routing (`Array<Struct>`)
+
+Hugged `[{ ... }, { ... }]` object arrays avoid both JSON's deep bracket staircases and TOML's stateful `[[clusters.routes.upstreams]]` cursor blocks:
+
+```dln
+clusters: [{
+  name: "edge-us"
+  routes: [{
+    match: { host: "api.example.com", prefix: "/v2" }
+    upstreams: [
+      { addr: "10.0.1.10:8080", weight: 80 },
+      { addr: "10.0.1.11:8080", weight: 20 },
+    ]
+  }]
+}]
+```
+
+## Syntax Tour and Rules
+
+- **Implicit top-level object and arbitrary roots**: Top-level `path: value` entries omit outermost `{ ... }`, and an empty or comment-only document parses as `{}`. Any standalone value (`{ ... }`, `[ ... ]`, `"..."`, `\\...`, number, `true`, `false`, or `null`) is valid as a root document; at document root, `true`, `false`, `null`, or `"..."` followed by `.` or `:` starts an implicit top-level entry.
+- **Bare and quoted keys**: Bare keys match `[A-Za-z_$][A-Za-z0-9_$-]*`, covering standard identifiers and JSON Schema keywords (`$schema`, `$defs`, `$ref`). Quoted keys (`""`, `"200"`, `"http.status"`) accept any RFC 8259 string, and bare `a` denotes the identical key as `"a"`.
+- **Dotted path folding and conflict rules**: Unquoted `.` folds nested objects (`server.http: { port: 80 }` and `"server"."http": ...`), whereas `"http.status"` is one literal key. Within any lexical scope, duplicate leaf keys, scalar-versus-object collisions, traversing a closed explicit `{ ... }` literal (`server: { ... }` followed by `server.internal: ...`), and reopening an implicit prefix with `server: { ... }` are deterministic errors.
+- **Containers, numbers, and comments**: Object members are separated by line breaks or `,` (with optional trailing `,`). Array elements inside `[ ... ]` require `,` separation (line breaks alone never separate array elements) and accept optional trailing `,`. Numbers follow RFC 8259 strictly: literals without `.` or `e`/`E` parse as exact `i128` integers, while literals with `.` or `e`/`E` parse as finite IEEE 754 `f64` decimals. `#` starts a line comment extending to the next line break or EOF.
+- **Zig-style `\\` raw block strings**: Each `\\` line starts on its own line (optional leading spaces or tabs) and consumes characters greedily to EOL/EOF with zero escape processing (`#`, `,`, `}`, and `]` are literal text). `\n` joins adjacent `\\` lines without a trailing newline unless an empty `\\` line is appended; array elements using `\\` place `,` on the following line.
+- **Syntax highlighting**: The TextMate grammar in [editors/vscode/syntaxes/delin.tmLanguage.json](editors/vscode/syntaxes/delin.tmLanguage.json) (`source.delin`) gives distinct scopes to path-folding `.` accessors (`punctuation.accessor.dot.delin`), literal quoted keys (`support.type.property-name.quoted.delin`), `$`-prefixed meta keys (`support.type.property-name.meta.delin`), raw `\\` blocks (`punctuation.definition.string.block.delin` + `string.unquoted.block.delin`), RFC 8259 escapes, and illegal mid-line `\\`.
+
+## Monorepo Layout
+
+| Component                          | Purpose                                                                                                                |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| [spec/delin.abnf](spec/delin.abnf) | Normative RFC 5234 formal grammar and semantic rules for Delin (`.dln`).                                               |
+| [conformance](conformance)         | Cross-language `toml-test`-style conformance fixtures (`valid/`, `invalid/`) and lossless BigInt AST runner.           |
+| [rust/delin](rust/delin)           | Zero-dependency core Rust library (`delin`) with optional `serde` integration.                                         |
+| [rust/delin-cli](rust/delin-cli)   | Zero-dependency command-line tool (`delin-cli`) providing the `delin` binary (`check`, `fmt`, `to-json`, `from-json`). |
+| [rust/delin-wasm](rust/delin-wasm) | Zero-dependency WebAssembly bridge (`delin-wasm`) targeting `wasm32-unknown-unknown`.                                  |
+| [editors/vscode](editors/vscode)   | Zero-dependency VS Code / Cursor / Antigravity extension and universal TextMate / Shiki grammar (`source.delin`).      |
+| [website](website)                 | Official static website, interactive format showcases, syntax highlighting anatomy, and live WebAssembly playground.   |
+| [brand](brand)                     | Official SVG brand kit (`logo-*`, `mark-*`, `wordmark-*`, `favicon.svg`) and usage guidelines.                         |
 
 ## Rust Library Usage
 
@@ -155,9 +204,9 @@ fn main() -> delin::Result<()> {
 }
 ```
 
-## CLI Usage
+## Command-Line Tool (`delin-cli`)
 
-The `delin` binary provides validation, canonical formatting, and JSON conversion (reading `stdin` when `FILE` is omitted or `-`, except `fmt --write` which requires file paths):
+The `delin` binary (installed from [rust/delin-cli](rust/delin-cli)) validates, formats, and converts `.dln` and JSON streams (reading `stdin` when `FILE` is omitted or `-`, except `fmt --write` which requires file paths):
 
 ```sh
 delin check [FILE...]               # Validate .dln syntax and conflict rules
@@ -170,17 +219,18 @@ delin --help                        # Print usage information (-h)
 delin --version                     # Print version (-V)
 ```
 
-## Repository Layout
+## Cross-Language Conformance Suite
 
-| Component                            | Purpose                                                                                                   |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| [spec/delin.abnf](spec/delin.abnf)   | Normative RFC 5234 formal grammar specification for Delin (`.dln`).                                       |
-| [crates/delin](crates/delin)         | Zero-dependency core Rust library crate (`delin`) with optional `serde` integration.                      |
-| [crates/delin-cli](crates/delin-cli) | Standalone CLI crate (`delin-cli`) providing the `delin` binary (`check`, `fmt`, `to-json`, `from-json`). |
-| [editors/vscode](editors/vscode)     | Zero-dependency VS Code / Cursor / Antigravity extension and universal TextMate / Shiki grammar.          |
+Verify any `.dln` decoder, canonical formatter, or JSON converter against [conformance](conformance) using [conformance/runner.mjs](conformance/runner.mjs):
 
-## Specification and License
+```sh
+cargo build --manifest-path rust/Cargo.toml --release -p delin-cli
+node conformance/runner.mjs \
+  --decoder "./rust/target/release/delin to-json" \
+  --formatter "./rust/target/release/delin fmt" \
+  --from-json "./rust/target/release/delin from-json"
+```
 
-- **Formal specification**: [spec/delin.abnf](spec/delin.abnf) (normative RFC 5234 ABNF grammar).
-- **Syntax highlighter**: [editors/vscode](editors/vscode) ([syntaxes/delin.tmLanguage.json](editors/vscode/syntaxes/delin.tmLanguage.json)).
-- **License**: Dual-licensed under `MIT OR Apache-2.0`; see [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).
+## License
+
+Dual-licensed under `MIT OR Apache-2.0`; see [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).

@@ -1,2 +1,4 @@
-/target/
+/rust/target/
+/website/dist/
+/website/*.wasm
 .DS_Store

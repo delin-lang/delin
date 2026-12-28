@@ -1,0 +1,6 @@
+# Leading
+key: # After colon
+  "value" # Same line
+
+enabled: true
+# End of file

@@ -1,0 +1,2 @@
+server: { http: 80 }
+server.internal: 8080
