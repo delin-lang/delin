@@ -1,0 +1,34 @@
+{
+  "name": "delin",
+  "version": "0.1.0",
+  "description": "Zero-dependency parser, canonical formatter, and JSON converter for Delin (.dln)",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "homepage": "https://delin-lang.github.io/delin/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/delin-lang/delin.git",
+    "directory": "js"
+  },
+  "bugs": {
+    "url": "https://github.com/delin-lang/delin/issues"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.mjs"
+    }
+  },
+  "types": "./src/index.d.ts",
+  "bin": {
+    "delin": "./bin/delin.mjs"
+  },
+  "files": ["src/", "bin/", "README.md", "LICENSE-MIT", "LICENSE-APACHE"],
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": ["delin", "dln", "config", "configuration", "json", "formatter", "parser"],
+  "scripts": {
+    "test": "node --test tests/delin.test.mjs"
+  }
+}
