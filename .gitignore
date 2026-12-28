@@ -1,4 +1,9 @@
+/python/dist/
+/python/build/
+/python/*.egg-info/
+/python/src/*.egg-info/
+/python/**/__pycache__/
 /rust/target/
+/website/node_modules/
 /website/dist/
-/website/*.wasm
 .DS_Store
