@@ -1,161 +1,21 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Delin · Static data with explicit boundaries</title>
-  <link rel="icon" href="./favicon.svg">
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.mjs"></script>
-</head>
-<body>
-  <header>
-    <a class="brand" href="#">
-      <img class="dark" src="./brand/mark-dark.svg" alt="">
-      <img class="light" src="./brand/mark-light.svg" alt="">
-      Delin <code>.dln</code>
-    </a>
-    <nav>
-      <a href="#why-delin">Why Delin</a>
-      <a href="#showcases">Showcases</a>
-      <a href="#highlighting">Syntax Highlighting</a>
-      <a href="#playground">Playground</a>
-      <a href="#ecosystem">Ecosystem</a>
-      <a href="https://github.com/delin-lang/delin">GitHub ↗</a>
-    </nav>
-    <button id="theme">☀ Light</button>
-  </header>
-  <main>
-    <div class="hero pair">
-      <div>
-        <h1>Static data.<br><em>Explicit scope.</em></h1>
-        <p>Delin uses lines and lexical blocks to delimit data. Indentation is up to you. Write any RFC 8259 JSON syntax, add zero-escape <code>\\</code> strings and round-trip deterministically between text and Value/JSON.</p>
-        <div class="row">
-          <a class="primary" href="#playground">Try the playground →</a>
-          <a href="#showcases">View showcases</a>
-        </div>
-      </div>
-      <article>
-        <div class="bar"><code>service.dln</code><span>Delin</span></div>
-        <pre id="example"># Order service
-server.http: { port: 8080, tls: true }
-
-health.query:
-  \\SELECT id, status
-  \\FROM orders WHERE status = 'new'
-
-routes: [{
-  path: "/orders"
-  methods: ["GET", "POST"]
-}]</pre>
-      </article>
-    </div>
-    <section id="why-delin">
-      <h2>Why Delin</h2>
-      <div class="pair">
-        <article>
-          <h3>Indentation-insensitive scopes</h3>
-          <p>Explicit <code>{ ... }</code> and <code>[ ... ]</code> keep a two-space paste shift from moving a field. Each lexical scope rejects duplicate keys, conflicting paths and reopened explicit objects.</p>
-        </article>
-        <article>
-          <h3>100% RFC 8259 JSON syntactic superset</h3>
-          <p>Any JSON syntax parses verbatim. Validation requires unique keys, paired UTF-16 surrogate escapes, exact <code>i128</code> integers, finite <code>f64</code> floats and <code>MAX_DEPTH = 128</code>.</p>
-        </article>
-        <article>
-          <h3>Raw blocks and folded paths</h3>
-          <p>Prefix lines with Zig-style <code>\\</code> to paste prompts, SQL or regex without escaping quotes or backslashes. Fold nested objects into a path like <code>server.http</code>.</p>
-        </article>
-        <article>
-          <h3>Deterministic bidirectional formatting</h3>
-          <p>Render values back to Delin. Both <code>format_str</code> and <code>delin fmt</code> are idempotent and preserve <code>#</code> comments, intentional blank lines, folded paths and hugged <code>[{ ... }]</code> arrays.</p>
-        </article>
-      </div>
-    </section>
-    <section id="showcases">
-      <h2>Format showcases</h2>
-      <div class="bar">
-        <select aria-label="Scenario" id="scenario"></select>
-        <div class="row" id="formats" role="group" aria-label="Compare with">
-          <button>JSON</button><button>YAML</button><button>TOML</button>
-        </div>
-      </div>
-      <div class="pair">
-        <article><h3>Delin</h3><pre id="delin"></pre></article>
-        <article><h3 id="other"></h3><pre id="comparison"></pre></article>
-      </div>
-      <p id="note" aria-live="polite"></p>
-      <h3>Feature matrix</h3>
-      <div class="scroll" tabindex="0" role="region" aria-label="Feature matrix">
-        <table>
-          <thead>
-            <tr><th>Capability</th><th>Delin</th><th>JSON</th><th>JSONC / JSON5</th><th>YAML</th><th>TOML</th></tr>
-          </thead>
-          <tbody>
-            <tr><th>Comments</th><td>#</td><td>No</td><td>// and /* */</td><td>#</td><td>#</td></tr>
-            <tr><th>Unquoted keys</th><td>Yes</td><td>No</td><td>JSON5 only</td><td>Yes</td><td>Yes</td></tr>
-            <tr><th>Raw multiline strings</th><td>\\ lines</td><td>No</td><td>No</td><td>| blocks</td><td>''' blocks</td></tr>
-            <tr><th>Dotted key folding</th><td>Yes</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
-            <tr><th>Indentation defines nesting</th><td>No</td><td>No</td><td>No</td><td>Block style</td><td>No</td></tr>
-            <tr><th>Null values</th><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-    <section id="highlighting">
-      <h2>Syntax highlighting anatomy</h2>
-      <p>Hover, focus or select a token to inspect its <code>source.delin</code> TextMate scope.</p>
-      <div class="pair">
-        <article><pre id="tokens"># Request log
-$schema: "log.json"
-$defs.id: { type: "integer" }
-http.status: 200
-"http.status": "OK\n"
-sample: [0.5, true, null]
-pattern:
-  \\^/orders/\d+$
-bad: \\mid-line</pre></article>
-        <article aria-live="polite">
-          <h3><code id="token"></code></h3>
-          <code id="scope"></code>
-          <p id="meaning"></p>
-        </article>
-      </div>
-    </section>
-    <section id="playground">
-      <h2>Live WebAssembly playground</h2>
-      <div class="bar">
-        <select aria-label="Playground preset" id="preset"></select>
-        <span role="status" id="status">Loading WASM…</span>
-      </div>
-      <div class="row" id="operations" role="group" aria-label="Output format">
-        <button>Formatted .dln</button><button>Pretty JSON</button><button>Compact JSON</button><button>Convert Strict JSON → .dln</button>
-      </div>
-      <pre id="error" role="alert" hidden></pre>
-      <div class="pair">
-        <article>
-          <div class="bar"><label for="input">Input</label><small>Tab inserts two spaces · Shift+Tab exits</small></div>
-          <div class="editor">
-            <pre id="lines" aria-hidden="true"></pre>
-            <textarea id="input" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
-          </div>
-        </article>
-        <article>
-          <div class="bar">Output <button id="copy" disabled>Copy Output</button></div>
-          <pre id="output" tabindex="0" aria-label="Output"></pre>
-        </article>
-      </div>
-    </section>
-    <section id="ecosystem">
-      <h2>Monorepo &amp; ecosystem</h2>
-      <div class="links">
-        <a href="https://github.com/delin-lang/delin/blob/main/spec/delin.abnf">Specification <code>spec/delin.abnf</code></a>
-        <a href="https://github.com/delin-lang/delin/tree/main/conformance">Conformance Suite <code>conformance/</code></a>
-        <a href="https://github.com/delin-lang/delin/tree/main/rust/delin">Rust Library <code>rust/delin</code></a>
-        <a href="https://github.com/delin-lang/delin/tree/main/rust/delin-cli">Command-Line Tool <code>rust/delin-cli · delin</code></a>
-        <a href="https://github.com/delin-lang/delin/tree/main/editors/vscode">Editor Highlighter <code>editors/vscode</code></a>
-        <a href="https://github.com/delin-lang/delin/tree/main/brand">Brand Kit <code>brand/</code></a>
-      </div>
-    </section>
-  </main>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Delin · Static data with explicit boundaries</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <script>
+      try {
+        const theme = localStorage.getItem("theme")
+        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme
+      } catch {
+        // Keep the default theme when storage is unavailable.
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>

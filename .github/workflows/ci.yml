@@ -41,7 +41,7 @@ jobs:
       - run: typos
       - run: node --test editors/vscode/tests/grammar.test.mjs
       - run: cargo build --manifest-path rust/Cargo.toml --release -p delin-cli && node conformance/runner.mjs --decoder "./rust/target/release/delin to-json" --formatter "./rust/target/release/delin fmt" --from-json "./rust/target/release/delin from-json"
-      - run: ./website/build.sh && node --test website/tests/wasm.test.mjs
+      - run: npm --prefix website ci && npm --prefix website run build && npm --prefix website test
 
   test:
     name: Run tests

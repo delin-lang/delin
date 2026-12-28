@@ -22,18 +22,20 @@ The Delin emblem encodes the language's three signature syntactic primitives in 
 
 ## Asset Inventory
 
-| File                                         | ViewBox       | Intended Use                                                |
-| -------------------------------------------- | ------------- | ----------------------------------------------------------- |
-| [logo-dark.svg](logo-dark.svg)               | `0 0 128 128` | App icon and badge on dark backgrounds                      |
-| [logo-light.svg](logo-light.svg)             | `0 0 128 128` | App icon and badge on light backgrounds                     |
-| [mark-dark.svg](mark-dark.svg)               | `16 24 92 80` | Transparent symbol mark for dark headers and navigation     |
-| [mark-light.svg](mark-light.svg)             | `16 24 92 80` | Transparent symbol mark for light headers and navigation    |
-| [wordmark-dark.svg](wordmark-dark.svg)       | `0 0 360 96`  | Horizontal lockup with `.dln` pill for dark documentation   |
-| [wordmark-light.svg](wordmark-light.svg)     | `0 0 360 96`  | Horizontal lockup with `.dln` pill for light documentation  |
-| [favicon.svg](favicon.svg)                   | `0 0 128 128` | Browser tab icon with heavier stroke weights for 16px scale |
+| File                                         | ViewBox       | Intended Use                                                                 |
+| -------------------------------------------- | ------------- | ---------------------------------------------------------------------------- |
+| [logo-dark.svg](logo-dark.svg)               | `0 0 128 128` | App icon and badge on dark backgrounds                                       |
+| [logo-light.svg](logo-light.svg)             | `0 0 128 128` | App icon and badge on light backgrounds                                      |
+| [logo-transparent.svg](logo-transparent.svg) | `0 0 128 128` | Transparent dual-theme emblem for GitHub avatars, favicons, and site navbars |
+| [mark-dark.svg](mark-dark.svg)               | `16 24 92 80` | Transparent symbol mark for dark headers and navigation                      |
+| [mark-light.svg](mark-light.svg)             | `16 24 92 80` | Transparent symbol mark for light headers and navigation                     |
+| [wordmark-dark.svg](wordmark-dark.svg)       | `0 0 360 96`  | Horizontal lockup with `.dln` pill for dark documentation                    |
+| [wordmark-light.svg](wordmark-light.svg)     | `0 0 360 96`  | Horizontal lockup with `.dln` pill for light documentation                   |
+| [favicon.svg](favicon.svg)                   | `0 0 128 128` | Browser tab icon with heavier stroke weights for 16px scale                  |
 
 ## Usage Guidelines
 
 - Pair [wordmark-dark.svg](wordmark-dark.svg) and [wordmark-light.svg](wordmark-light.svg) in Markdown `<picture>` blocks using `(prefers-color-scheme: dark)` and `(prefers-color-scheme: light)` media queries.
+- Use [logo-transparent.svg](logo-transparent.svg) (`#18B2F2` twin `\\` strokes, `#3B82F6` `D` arc, and `#F59E0B` dot on a transparent canvas) when a single asset must maintain crisp contrast across both light and dark surfaces, such as the GitHub organization avatar and website navigation header.
 - Keep clear space equal to at least half the dot radius around the symbol mark, and never alter stroke proportions, tilt angles, or palette pairings.
 - Use [favicon.svg](favicon.svg) for browser favicons and small UI avatars where 16px-32px legibility benefits from heavier stroke weights.
