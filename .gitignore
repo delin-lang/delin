@@ -1,4 +1,4 @@
 /rust/target/
+/website/node_modules/
 /website/dist/
-/website/*.wasm
 .DS_Store
