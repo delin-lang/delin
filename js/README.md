@@ -59,6 +59,16 @@ process.stdout.write(formatJson(json));
 
 Both parsers reject duplicate keys, unpaired surrogates, integers outside the signed 128-bit range, floating-point overflow, and nesting beyond `MAX_DEPTH` (128 containers, including implicit roots and folded prefixes). Parse failures throw `DelinError`, a `SyntaxError` with `kind`, one-based `line` and Unicode scalar `column`, and a zero-based UTF-16 code-unit `offset`. The message underlines the offending text and points to the previous definition for key conflicts.
 
+## Syntax highlighting
+
+```js
+import { tokenizeDelin } from "delin/highlight";
+
+const tokens = tokenizeDelin('server.port: 8080\nquery:\n  \\\\SELECT 1\n');
+```
+
+`tokenizeDelin(source)` is a zero-dependency, browser-safe single-pass tokenizer returning lossless `{ text, kind }` runs (`key`, `meta`, `quoted`, `dot`, `prefix`, `raw`, `string`, `escape`, `comment`, `integer`, `float`, `boolean`, `null`, `illegal`, `punct`, or `null` for whitespace). Concatenating every `token.text` reproduces the input verbatim.
+
 ## Command-Line Tool
 
 ```sh
