@@ -7,6 +7,9 @@ fn cases(group: &str) -> Vec<PathBuf> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../conformance")
         .join(group);
+    if !dir.exists() && std::env::var_os("CI").is_none() {
+        return Vec::new();
+    }
     let mut paths: Vec<_> = fs::read_dir(dir)
         .unwrap()
         .map(|entry| entry.unwrap().path())
