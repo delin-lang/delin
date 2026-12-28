@@ -3,13 +3,20 @@
   "displayName": "Delin",
   "description": "Syntax highlighting and language configuration for Delin (.dln)",
   "version": "0.1.0",
+  "publisher": "delin-lang",
+  "icon": "icon.png",
   "license": "MIT OR Apache-2.0",
+  "homepage": "https://delin-lang.github.io/delin/",
   "repository": {
     "type": "git",
     "url": "https://github.com/delin-lang/delin"
   },
+  "bugs": {
+    "url": "https://github.com/delin-lang/delin/issues"
+  },
   "engines": { "vscode": "^1.85.0" },
   "categories": ["Programming Languages"],
+  "keywords": ["delin", "dln", "config", "configuration", "syntax", "highlighting"],
   "contributes": {
     "languages": [
       {
