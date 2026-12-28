@@ -1,9 +1,9 @@
 import assert from "node:assert/strict"
 import { readFile, readdir, stat } from "node:fs/promises"
 import test from "node:test"
-import { highlightTokens, tokenizeDelin } from "../src/lib/highlight.js"
-import { ANATOMY_SNIPPET, inspectScope, SCENARIOS } from "../src/lib/scenarios.js"
-import { run } from "../src/lib/wasm.js"
+import { highlightTokens, tokenizeDelin } from "#/lib/highlight.js"
+import { ANATOMY_SNIPPET, inspectScope, SCENARIOS } from "#/lib/scenarios.js"
+import { run } from "#/lib/wasm.js"
 
 const dist = new URL("../dist/", import.meta.url)
 

@@ -2,11 +2,17 @@
   "name": "delin-website",
   "private": true,
   "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test tests/wasm.test.mjs"
+  },
+  "dependencies": {
+    "delin": "file:../js"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^5.0.0",
