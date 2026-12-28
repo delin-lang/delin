@@ -5,7 +5,11 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
 description = "Command-line tool for validating, formatting, and converting Delin (.dln) files"
+readme = "../../README.md"
+keywords = ["config", "configuration", "data", "formatter", "json"]
+categories = ["command-line-utilities", "config", "development-tools"]
 
 [[bin]]
 name = "delin"
