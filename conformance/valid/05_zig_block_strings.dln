@@ -1,0 +1,6 @@
+message:
+    \\first line
+    \\# literal text
+    \\
+pattern:
+    \\C:\data\[a,b]\file

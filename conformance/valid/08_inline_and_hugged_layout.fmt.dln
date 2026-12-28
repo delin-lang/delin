@@ -1,0 +1,12 @@
+server: { host: "localhost", port: 8080, tls: { enabled: false } }
+groups: [{
+  nodes: [
+    { port: 80 },
+    { port: 81 },
+  ]
+}, {
+  nodes: [
+    { port: 82 },
+    { port: 83 },
+  ]
+}]

@@ -1,0 +1,6 @@
+$schema:"config"
+_private-key:true
+"quoted.literal":2
+"a"."b": 3
+server.http.port: 8080
+server.internal.port: 9090

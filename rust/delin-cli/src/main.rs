@@ -10,7 +10,7 @@
 
 use std::process::ExitCode;
 
-/// Parsed CLI subcommand and flags.
+/// Parsed command-line tool subcommand and flags.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Command {
     Check {
