@@ -71,3 +71,5 @@ typos
 ```
 
 Equivalent `mise` tasks (`website:install`, `website:dev`, `website:build`, `check`, and `test`) are defined in [mise.toml](mise.toml).
+
+GitHub Actions CI runs on Linux (`ubuntu-24.04`) and Windows (`windows-2025`), so run macOS verification locally before opening or merging changes.
