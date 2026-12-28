@@ -1,5 +1,5 @@
 <script>
-  import Navbar, { links } from "./Navbar.svelte"
+  import Navbar, { githubUrl, links } from "./Navbar.svelte"
 
   let { active, children } = $props()
 </script>
@@ -14,6 +14,7 @@
     {#each links as link (link.href)}
       <a href={link.href}>{link.label}</a>
     {/each}
+    <a href={githubUrl}>GitHub ↗</a>
   </footer>
 </div>
 
