@@ -9,7 +9,7 @@
 //! `i128` integer and finite IEEE 754 `f64` [`Decimal`] bounds (§6), and
 //! bounded container nesting depth [`MAX_DEPTH`] (§9).
 //!
-//! See `delin.abnf` at the crate root for the normative RFC 5234 formal grammar.
+//! See `spec/delin.abnf` at the repository root for the normative RFC 5234 formal grammar.
 
 pub mod doc;
 pub mod error;

@@ -170,7 +170,17 @@ delin --help                        # Print usage information (-h)
 delin --version                     # Print version (-V)
 ```
 
+## Repository Layout
+
+| Component                            | Purpose                                                                                                   |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| [spec/delin.abnf](spec/delin.abnf)   | Normative RFC 5234 formal grammar specification for Delin (`.dln`).                                       |
+| [crates/delin](crates/delin)         | Zero-dependency core Rust library crate (`delin`) with optional `serde` integration.                      |
+| [crates/delin-cli](crates/delin-cli) | Standalone CLI crate (`delin-cli`) providing the `delin` binary (`check`, `fmt`, `to-json`, `from-json`). |
+| [editors/vscode](editors/vscode)     | Zero-dependency VS Code / Cursor / Antigravity extension and universal TextMate / Shiki grammar.          |
+
 ## Specification and License
 
-- **Formal specification**: [delin.abnf](delin.abnf) (normative RFC 5234 ABNF grammar).
+- **Formal specification**: [spec/delin.abnf](spec/delin.abnf) (normative RFC 5234 ABNF grammar).
+- **Syntax highlighter**: [editors/vscode](editors/vscode) ([syntaxes/delin.tmLanguage.json](editors/vscode/syntaxes/delin.tmLanguage.json)).
 - **License**: Dual-licensed under `MIT OR Apache-2.0`; see [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).

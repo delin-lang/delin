@@ -1,0 +1,21 @@
+[package]
+name = "delin"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Line- and block-delimited static data and configuration language (syntactic JSON superset)"
+readme = "../../README.md"
+keywords = ["config", "configuration", "data", "json", "parser"]
+categories = ["config", "encoding", "parser-implementations"]
+
+[features]
+default = []
+serde = ["dep:serde"]
+
+[dependencies]
+serde = { version = "1", optional = true }
+
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }

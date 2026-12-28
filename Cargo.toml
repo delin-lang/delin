@@ -1,24 +1,10 @@
-[package]
-name = "delin"
+[workspace]
+resolver = "2"
+members = ["crates/delin", "crates/delin-cli"]
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
-description = "Line- and block-delimited static data and configuration language (syntactic JSON superset)"
-repository = "https://github.com/delin-lang/delin"
 license = "MIT OR Apache-2.0"
-keywords = ["config", "configuration", "data", "json", "parser"]
-categories = ["config", "encoding", "parser-implementations"]
-
-[[bin]]
-name = "delin"
-path = "src/bin/delin.rs"
-
-[features]
-default = []
-serde = ["dep:serde"]
-
-[dependencies]
-serde = { version = "1", optional = true }
-
-[dev-dependencies]
-serde = { version = "1", features = ["derive"] }
+repository = "https://github.com/delin-lang/delin"
