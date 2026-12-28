@@ -511,7 +511,12 @@ const PUNCT_SCOPES = {
 }
 
 export function inspectScope(token) {
-  return token.kind === "punct" ? PUNCT_SCOPES[token.text] : ANATOMY_SCOPES[token.kind]
+  if (!token?.kind) return undefined
+  if (!token.text.trim()) return undefined
+  if (token.kind === "punct") {
+    return Object.hasOwn(PUNCT_SCOPES, token.text) ? PUNCT_SCOPES[token.text] : undefined
+  }
+  return Object.hasOwn(ANATOMY_SCOPES, token.kind) ? ANATOMY_SCOPES[token.kind] : undefined
 }
 
 export const PLAYGROUND_PRESETS = [

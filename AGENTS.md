@@ -38,7 +38,7 @@ Engineering guide for contributors and automated agents working on **Delin** (`.
 | [editors/vscode/language-configuration.json](editors/vscode/language-configuration.json)       | Editor comments, brackets, auto-closing pairs, folding markers, and word pattern configuration.                                                                        |
 | [editors/vscode/syntaxes/delin.tmLanguage.json](editors/vscode/syntaxes/delin.tmLanguage.json) | Universal TextMate / Shiki grammar (`source.delin`) aligned with [spec/delin.abnf](spec/delin.abnf).                                                                   |
 | [editors/vscode/tests/grammar.test.mjs](editors/vscode/tests/grammar.test.mjs)                 | Zero-dependency Node test suite (`node --test`) verifying grammar regexes and tokenization scopes.                                                                     |
-| [website](website)                                                                             | Official static website, interactive format showcases, syntax highlighting anatomy, live WebAssembly playground, [website/build.sh](website/build.sh), and WASM tests. |
+| [website](website)                                                                             | Official static website, interactive format showcases, syntax highlighting anatomy, live WebAssembly playground, Vite asset plugin, and WASM tests.                    |
 | [brand](brand)                                                                                 | Official Delin SVG brand kit (`logo-*`, `mark-*`, `wordmark-*`, `favicon.svg`) and usage guidelines.                                                                   |
 
 ## Coding and Repository Conventions
@@ -63,8 +63,11 @@ cargo test --manifest-path rust/Cargo.toml --workspace --all-features
 RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path rust/Cargo.toml --workspace --no-deps --all-features
 cargo build --manifest-path rust/Cargo.toml --release -p delin-cli
 node conformance/runner.mjs --decoder "./rust/target/release/delin to-json" --formatter "./rust/target/release/delin fmt" --from-json "./rust/target/release/delin from-json"
-./website/build.sh
+npm --prefix website ci
+npm --prefix website run build
 node --test editors/vscode/tests/grammar.test.mjs website/tests/wasm.test.mjs
 taplo fmt --check
 typos
 ```
+
+Equivalent `mise` tasks (`website:install`, `website:dev`, `website:build`, `check`, and `test`) are defined in [mise.toml](mise.toml).

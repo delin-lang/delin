@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import { readFile, readdir, stat } from "node:fs/promises"
 import test from "node:test"
-import { highlightTokens } from "../src/lib/highlight.js"
-import { SCENARIOS } from "../src/lib/scenarios.js"
+import { highlightTokens, tokenizeDelin } from "../src/lib/highlight.js"
+import { ANATOMY_SNIPPET, inspectScope, SCENARIOS } from "../src/lib/scenarios.js"
 import { run } from "../src/lib/wasm.js"
 
 const dist = new URL("../dist/", import.meta.url)
@@ -66,6 +66,20 @@ test("the playground uses the bundled WebAssembly module", async t => {
       assert.equal(result.status, 0, result.text)
       assert.deepEqual(JSON.parse(result.text), JSON.parse(scenario.json))
     })
+  }
+})
+
+test("syntax anatomy exposes scopes only for typed, non-whitespace tokens", () => {
+  for (const token of tokenizeDelin(ANATOMY_SNIPPET)) {
+    const details = inspectScope(token)
+    if (!token.kind || !token.text.trim()) {
+      assert.equal(details, undefined)
+    } else {
+      assert.ok(details, token.text)
+      for (const field of ["scope", "role", "description"]) {
+        assert.match(details[field], /\S/, token.text)
+      }
+    }
   }
 })
 

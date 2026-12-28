@@ -1,8 +1,4 @@
 /rust/target/
-/website/dist/
-/website/*.wasm
 /website/node_modules/
-/website/public/delin_wasm.wasm
-/website/public/brand/
-/website/public/favicon.svg
+/website/dist/
 .DS_Store

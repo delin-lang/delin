@@ -13,7 +13,7 @@
   <div class="layout">
     <div class="card">
       <div class="card-header">source.delin <span>Explore a token</span></div>
-      <pre class="code">{#each tokens as part, index (index)}{#if inspectScope(part)}<button
+      <pre class="code">{#each tokens as part, index (index)}{#if part.kind && inspectScope(part)}<button
         type="button"
         class="tok-btn tok-{part.kind}"
         aria-pressed={selected === index}

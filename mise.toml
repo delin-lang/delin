@@ -1,0 +1,29 @@
+[tasks."website:install"]
+dir = "website"
+run = "npm ci"
+
+[tasks."website:dev"]
+dir = "website"
+run = "npm run dev"
+
+[tasks."website:build"]
+dir = "website"
+run = "npm run build"
+
+[tasks.check]
+run = [
+  "cargo fmt --manifest-path rust/Cargo.toml --all -- --check",
+  "cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings",
+  "cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets --all-features -- -D warnings",
+  'RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path rust/Cargo.toml --workspace --no-deps --all-features',
+  "taplo fmt --check",
+  "typos",
+  "node --test editors/vscode/tests/grammar.test.mjs",
+]
+
+[tasks.test]
+run = [
+  "cargo test --manifest-path rust/Cargo.toml --workspace --all-features",
+  "cargo build --manifest-path rust/Cargo.toml --release -p delin-cli",
+  'node conformance/runner.mjs --decoder "./rust/target/release/delin to-json" --formatter "./rust/target/release/delin fmt" --from-json "./rust/target/release/delin from-json"',
+]
