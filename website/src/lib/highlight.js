@@ -1,3 +1,7 @@
+import { tokenizeDelin } from "../../../js/src/highlight.mjs"
+
+export { tokenizeDelin }
+
 const number = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/
 const tomlNumber = /^[+-]?(?:0|[1-9](?:_?\d)*)(?:\.\d(?:_?\d)*)?(?:[eE][+-]?\d(?:_?\d)*)?$/
 
@@ -17,7 +21,6 @@ function scalar(text, format) {
 }
 
 function scan(source, format) {
-  const delin = format === "delin"
   const yaml = format === "yaml"
   const toml = format === "toml"
   const json = format === "json"
@@ -91,11 +94,6 @@ function scan(source, format) {
         }
         blockIndent = null
       }
-      if (delin && line.startsWith("\\\\", i)) {
-        take(i + 2, "prefix")
-        take(end, "raw")
-        continue
-      }
       if (toml && !arrayDepth && line[i] === "[") {
         let j = i
         let quote = null
@@ -124,10 +122,6 @@ function scan(source, format) {
       }
       if (!json && c === "#") {
         take(end, "comment")
-        break
-      }
-      if (delin && line.startsWith("\\\\", i)) {
-        take(end, "illegal")
         break
       }
       if (c === (toml ? "=" : ":")) {
@@ -165,7 +159,7 @@ function scan(source, format) {
         take(i + (/[+-]/.test(line[i + 1]) ? 2 : 1), "prefix")
         continue
       }
-      if ((toml || delin) && c === "." && path.length % 2 === 1) {
+      if (toml && c === "." && path.length % 2 === 1) {
         path.push([tokens.length])
         take(i + 1)
         continue
@@ -187,23 +181,17 @@ function scan(source, format) {
         }
         while (j > i + 1 && (line[j - 1] === " " || line[j - 1] === "\t")) j--
       } else {
-        const bare = tomlKey || (delin && /[A-Za-z_$]/.test(c))
-        const chars = bare ? /[A-Za-z0-9_$-]/ : /[A-Za-z0-9_$+.-]/
+        const chars = tomlKey ? /[A-Za-z0-9_$-]/ : /[A-Za-z0-9_$+.-]/
         while (j < end && chars.test(line[j])) j++
       }
       const text = line.slice(i, j)
-      if (yaml || (delin && /^[A-Za-z_$][\w$-]*$/.test(text)) || (toml && /^[\w-]+$/.test(text))) {
+      if (yaml || (toml && /^[\w-]+$/.test(text))) {
         path.push([tokens.length])
       } else path = []
-      const inPath = delin && (line[i - 1] === "." || line[j] === ".")
-      take(j, inPath ? null : scalar(text, format))
+      take(j, scalar(text, format))
     }
   }
   return tokens
-}
-
-export function tokenizeDelin(source) {
-  return scan(source, "delin")
 }
 
 export function tokenizeJson(source) {
@@ -219,5 +207,6 @@ export function tokenizeToml(source) {
 }
 
 export function highlightTokens(source, format) {
+  if (format === "delin") return tokenizeDelin(source)
   return scan(source, format)
 }

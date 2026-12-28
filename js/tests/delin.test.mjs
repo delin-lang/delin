@@ -7,6 +7,7 @@ import {
   Decimal, DelinError, MAX_DEPTH, format, formatJson, formatStr, fromJson,
   parse, parseDocument, renderValue, stringify, toJson, toJsonPretty,
 } from "delin";
+import { tokenizeDelin } from "delin/highlight";
 
 const suite = new URL("../../conformance/", import.meta.url);
 const read = file => readFileSync(new URL(file, suite), "utf8");
@@ -36,6 +37,31 @@ if (existsSync(suite)) {
 } else if (process.env.CI) {
   throw new Error(`Missing conformance suite at ${suite}`);
 }
+
+test("only a colon confirms a Delin key path", () => {
+  const path = 'app.$id."a\\tb"';
+  const source = path + ": [true,false,null,-2,1.5e+2]\n" + path;
+  const tokens = tokenizeDelin(source);
+  assert.equal(tokens.map(t => t.text).join(""), source);
+  assert.deepEqual(tokens.map(t => t.kind), [
+    "key", "dot", "meta", "dot", "quoted", "escape", "quoted", "punct", null,
+    "punct", "boolean", "punct", "boolean", "punct", "null", "punct", "integer",
+    "punct", "float", "punct", null,
+    null, null, null, null, "string", "escape", "string",
+  ]);
+});
+
+test("Delin highlighting preserves raw lines, comments and malformed escapes", () => {
+  const source = '\t\\\\東京 # raw\r\n"\\u0041\\q" # note\rx: \\\\bad';
+  const tokens = tokenizeDelin(source);
+  assert.equal(tokens.map(t => t.text).join(""), source);
+  assert.deepEqual(tokens.map(t => [t.text, t.kind]), [
+    ["\t", null], ["\\\\", "prefix"], ["東京 # raw", "raw"], ["\r\n", null],
+    ['"', "string"], ["\\u0041", "escape"], ["\\q", "illegal"], ['"', "string"],
+    [" ", null], ["# note", "comment"], ["\r", null],
+    ["x", "key"], [":", "punct"], [" ", null], ["\\\\bad", "illegal"],
+  ]);
+});
 
 test("integer modes preserve safe boundaries and signed 128-bit limits", () => {
   const min = -(1n << 127n);

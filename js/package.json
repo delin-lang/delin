@@ -17,6 +17,10 @@
     ".": {
       "types": "./src/index.d.ts",
       "default": "./src/index.mjs"
+    },
+    "./highlight": {
+      "types": "./src/highlight.d.ts",
+      "default": "./src/highlight.mjs"
     }
   },
   "types": "./src/index.d.ts",
