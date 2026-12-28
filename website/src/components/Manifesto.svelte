@@ -20,13 +20,13 @@ query:
     <header>
       <div class="eyebrow">DELIN (.DLN) · MANIFESTO</div>
       <h1>Static data with explicit boundaries.</h1>
-      <p>When you review a configuration change, you should be able to tell which value changed and where it belongs. Every tool that reads the file should see the same data.</p>
-      <p>Delin (<code>.dln</code>, from <em>delineate</em>) is a static configuration language with explicit lexical boundaries. We want configuration that is comfortable to write by hand and predictable to parse or generate, without turning it into a programming language.</p>
+      <p>When you review a change to a config, schema or data document, you should be able to tell which value changed and where it belongs. Every tool that reads the file should see the same data.</p>
+      <p>Delin (<code>.dln</code>, from <em>delineate</em>) is a static data language with explicit lexical boundaries. Whether you are writing a schema, a service config, a catalog or structured data, it should be comfortable to edit by hand and predictable to parse or generate, without turning into a programming language.</p>
     </header>
 
     <section>
       <h2>What Fails Today</h2>
-      <p><strong>JSON</strong> is reliable on the wire. In a file you edit by hand, there’s no place for a comment or a trailing comma. SQL, prompts and regular expressions become single lines full of escapes. A single deeply nested setting can take a dozen braces to express.</p>
+      <p><strong>JSON</strong> is reliable on the wire. In a file you edit by hand, there’s no place for a comment or a trailing comma. SQL, prompts and regular expressions become single lines full of escapes. A single deeply nested field can take a dozen braces to express.</p>
       <p><strong>YAML</strong> makes indentation significant. Pasting a block one level too deep can silently change its parent. Depending on the schema, unquoted <code>NO</code>, <code>on</code>, <code>1.0</code> and dates can become booleans, numbers or timestamps. Anchors and merge keys can supply values from distant lines. The sheer size of the specification makes it hard to generate YAML that different readers interpret consistently.</p>
       <p><strong>TOML</strong> uses <code>[section]</code> and <code>[[array]]</code> headers to set the scope of subsequent keys. Moving a field past a header changes its parent. Nested tables scatter related fields across the file, and a JSON schema that calls for an explicit <code>null</code> has no direct TOML equivalent.</p>
     </section>
@@ -35,7 +35,7 @@ query:
       <h2>What Delin Does Instead</h2>
       <ol>
         <li><strong>Mark every boundary.</strong> Braces <code>{"{}"}</code> enclose objects and brackets <code>[]</code> enclose arrays. Indentation never changes the structure.</li>
-        <li><strong>Keep related settings together.</strong> Use <code>#</code> for comments, omit commas between lines or leave a trailing comma. Keys like <code>$schema</code> and <code>$ref</code> can stand bare. Dotted paths fold into nested objects. Conflicts are errors, including attempts to reopen an explicit <code>{"{ ... }"}</code> object after it closes.</li>
+        <li><strong>Keep related fields together.</strong> Use <code>#</code> for comments, omit commas between lines or leave a trailing comma. Keys like <code>$schema</code> and <code>$ref</code> can stand bare. Dotted paths fold into nested objects. Conflicts are errors, including attempts to reopen an explicit <code>{"{ ... }"}</code> object after it closes.</li>
         <li><strong>Write raw text line by line.</strong> Borrowing from Zig, Delin takes everything after a <code>\\</code> prefix literally, including quotes, backslashes and <code>#</code>. There’s no closing delimiter to collide with the text.</li>
         <li><strong>Round-trip predictably.</strong> The parser reads the input in a single <code>O(N)</code> pass with no external I/O. Signed 128-bit integers remain exact and distinct from finite floats. Formatting preserves comments and folded paths. Parse the result for the same value, or format it again for identical bytes.</li>
         <li><strong>Accept 100% of RFC 8259 JSON syntax.</strong> As a consequence of keeping the data model simple and delimiters explicit, any valid JSON document parses unchanged. Existing schemas and files work without a separate migration step.</li>
