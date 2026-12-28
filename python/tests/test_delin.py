@@ -13,6 +13,11 @@ from delin.__main__ import main
 SUITE = Path(__file__).resolve().parents[2] / "conformance"
 
 
+class Package(unittest.TestCase):
+    def test_type_marker(self):
+        self.assertTrue((Path(delin.__file__).parent / "py.typed").is_file())
+
+
 class Values(unittest.TestCase):
     def test_streams_and_order(self):
         source = 'z.b: true\na: "Ω"\nz.a: false'
