@@ -92,7 +92,7 @@ queries: [
 
 The canonical formatter (`delin::format_str` / `delin fmt`) is idempotent and preserves `#` comments, intentional blank lines (collapsing consecutive blank lines to one), `implicit_root`, and folded dotted key paths:
 
-- Short, comment-free leaf objects and scalar arrays render on a single line within 80 columns (`{ host: "0.0.0.0", tls: true }`, `["api", "v2"]`, `{}`, `[]`).
+- Short, comment-free scalar arrays and flat objects (including flat inline scalar arrays and up to one level of nested flat sub-objects) render on a single line within 80 columns (`{ host: "0.0.0.0", tls: true }`, `{ name: "config", configMap: { name: "config" } }`, `["api", "v2"]`, `{}`, `[]`).
 - Printable multiline strings (without a same-line `#` trailing comment) render as indented `\\` block strings.
 - Comment-free arrays of multiline objects format with hugged brackets (`[{\n  ...\n}, {\n  ...\n}]`).
 
@@ -170,7 +170,17 @@ delin --help                        # Print usage information (-h)
 delin --version                     # Print version (-V)
 ```
 
+## Repository Layout
+
+| Component                            | Purpose                                                                                                   |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| [spec/delin.abnf](spec/delin.abnf)   | Normative RFC 5234 formal grammar specification for Delin (`.dln`).                                       |
+| [crates/delin](crates/delin)         | Zero-dependency core Rust library crate (`delin`) with optional `serde` integration.                      |
+| [crates/delin-cli](crates/delin-cli) | Standalone CLI crate (`delin-cli`) providing the `delin` binary (`check`, `fmt`, `to-json`, `from-json`). |
+| [editors/vscode](editors/vscode)     | Zero-dependency VS Code / Cursor / Antigravity extension and universal TextMate / Shiki grammar.          |
+
 ## Specification and License
 
-- **Formal specification**: [delin.abnf](delin.abnf) (normative RFC 5234 ABNF grammar).
+- **Formal specification**: [spec/delin.abnf](spec/delin.abnf) (normative RFC 5234 ABNF grammar).
+- **Syntax highlighter**: [editors/vscode](editors/vscode) ([syntaxes/delin.tmLanguage.json](editors/vscode/syntaxes/delin.tmLanguage.json)).
 - **License**: Dual-licensed under `MIT OR Apache-2.0`; see [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).

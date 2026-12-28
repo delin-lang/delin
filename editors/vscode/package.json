@@ -1,0 +1,32 @@
+{
+  "name": "vscode-delin",
+  "displayName": "Delin",
+  "description": "Syntax highlighting and language configuration for Delin (.dln)",
+  "version": "0.1.0",
+  "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/delin-lang/delin"
+  },
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Programming Languages"],
+  "contributes": {
+    "languages": [
+      {
+        "id": "delin",
+        "aliases": ["Delin", "delin"],
+        "extensions": [".dln"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "delin",
+        "scopeName": "source.delin",
+        "path": "./syntaxes/delin.tmLanguage.json",
+        "tokenTypes": { "support.type.property-name.quoted.delin": "string" }
+      }
+    ]
+  },
+  "scripts": { "test": "node --test tests/grammar.test.mjs" }
+}

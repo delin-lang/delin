@@ -10,6 +10,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "delin-cli"
+version = "0.1.0"
+dependencies = [
+ "delin",
+]
+
+[[package]]
 name = "proc-macro2"
 version = "1.0.112"
 source = "registry+https://github.com/rust-lang/crates.io-index"

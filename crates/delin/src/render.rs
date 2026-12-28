@@ -10,13 +10,12 @@
 //!    `implicit_root`, and folded dotted [`crate::doc::KeyPath`]s.
 //! 3. **Keys**: segments matching `[A-Za-z_$][A-Za-z0-9_$-]*` render as bare
 //!    keys; all other segments render as RFC 8259 double-quoted strings.
-//! 4. **Flat Leaf Containers**: explicit leaf objects and arrays that have
-//!    **completely empty internal trivia** (no `#` comments and no blank lines
-//!    on any entry/element or container `trailing_trivia`), contain only inline
-//!    scalars, empty containers, or (for objects) flat inline arrays,
-//!    and fit within 80 columns render on a single line (`{ a: 1, b: 2 }`,
-//!    `[1, 2, 3]`, `{}`, `[]`). Implicit root objects always render entries
-//!    line-by-line without outer `{}`.
+//! 4. **Inline Containers**: explicit objects and arrays render on one line
+//!    when they fit within 80 columns, have no internal comments or blank
+//!    lines, and contain only inline scalars or empty containers. Objects
+//!    may also contain flat inline arrays and up to one level of nested flat
+//!    objects. Implicit root objects always render entries line-by-line
+//!    without outer `{}`.
 //! 5. **`\\` Block Strings**:
 //!    - Strings containing `\n` whose characters consist solely of `\n`, `\t`,
 //!      and printable UTF-8 (`U+0020..=U+007E`, `U+0080..=U+10FFFF`, excluding
@@ -231,7 +230,7 @@ fn push_leaf(out: &mut String, node: &DocNode) -> bool {
     true
 }
 
-fn inline_object(obj: &DocObject, prefix: usize) -> Option<String> {
+fn inline_object(obj: &DocObject, prefix: usize, allow_nested_object: bool) -> Option<String> {
     if !obj.trailing_trivia.is_empty() {
         return None;
     }
@@ -249,10 +248,15 @@ fn inline_object(obj: &DocObject, prefix: usize) -> Option<String> {
         }
         push_path(&mut line, &entry.path);
         line.push_str(": ");
-        if let DocNode::Array(arr) = &entry.value {
-            line.push_str(&inline_array(arr, 0)?);
-        } else if !push_leaf(&mut line, &entry.value) {
-            return None;
+        if push_leaf(&mut line, &entry.value) {
+            continue;
+        }
+        match &entry.value {
+            DocNode::Array(arr) => line.push_str(&inline_array(arr, 0)?),
+            DocNode::Object(inner) if allow_nested_object => {
+                line.push_str(&inline_object(inner, 0, false)?);
+            }
+            _ => return None,
         }
     }
     line.push_str(" }");
@@ -290,7 +294,7 @@ fn push_node(out: &mut String, node: &DocNode, indent: usize, prefix: usize) {
     }
     match node {
         DocNode::Object(obj) => {
-            if let Some(line) = inline_object(obj, prefix) {
+            if let Some(line) = inline_object(obj, prefix, true) {
                 out.push_str(&line);
             } else {
                 out.push_str("{\n");
@@ -316,7 +320,7 @@ fn push_multiline_array(out: &mut String, arr: &DocArray, indent: usize) {
     let hug = !has_array_trivia(arr)
         && arr.elements.iter().all(|elem| {
             matches!(&elem.value, DocNode::Object(obj)
-            if !obj.entries.is_empty() && inline_object(obj, elem_indent).is_none())
+            if !obj.entries.is_empty() && inline_object(obj, elem_indent, true).is_none())
         });
     if hug {
         out.push_str("[{");

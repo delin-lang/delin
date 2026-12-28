@@ -64,7 +64,7 @@ fn catalog_preserves_raw_lines_and_keeps_comments_out_of_strings() {
     {
       name: "service"
       data_type: "string"
-      index: { unique: false }
+      index: { kind: "btree", options: { unique: false } }
     },
   ]
   order_by: ["service", "time"]
@@ -94,9 +94,7 @@ a: "x\ny" # note
 fn schema_keywords_round_trip_through_json_as_bare_keys() {
     let schema = r##"$schema: "https://json-schema.org/draft/2020-12/schema"
 $ref: "#/$defs/service-id"
-$defs: {
-  service-id: { type: "string" }
-}
+$defs: { service-id: { type: "string" } }
 "##;
     let value = parse_value(schema).unwrap();
     let decoded = from_json(&to_json_pretty(&value)).unwrap();
@@ -106,20 +104,43 @@ $defs: {
 }
 
 #[test]
+fn inline_objects_allow_one_level_of_flat_objects() {
+    let volumes = "volumes: [\n  { name: \"config\", configMap: { name: \"config\" } },\n]\n";
+    assert_format(volumes, volumes);
+    let placement =
+        "placement: { capacityClassRef: { name: \"data-query-v1\" }, exclusive: true }\n";
+    assert_format(placement, placement);
+
+    assert_format("{ a: { b: { c: 1 } } }", "{\n  a: { b: { c: 1 } }\n}\n");
+    assert_format(
+        "root: { a: { b: { c: 1 } } }",
+        "root: {\n  a: { b: { c: 1 } }\n}\n",
+    );
+    assert_format(
+        "placement: { capacityClassRef: { name: \"data-query-production-v1\" }, exclusive: true }",
+        "placement: {\n  capacityClassRef: { name: \"data-query-production-v1\" }\n  exclusive: true\n}\n",
+    );
+    assert_format(
+        "{ a: { b: 1 # note\n} }",
+        "{\n  a: {\n    b: 1 # note\n  }\n}\n",
+    );
+}
+
+#[test]
 fn nested_object_arrays_hug_at_each_level() {
     assert_format(
-        "groups: [{nodes:[{http:{port:80}},{http:{port:81}}]},{nodes:[{http:{port:82}},{http:{port:83}}]}]",
+        "groups: [{nodes:[{http:{listen:{port:80}}},{http:{listen:{port:81}}}]},{nodes:[{http:{listen:{port:82}}},{http:{listen:{port:83}}}]}]",
         "groups: [{
   nodes: [{
-    http: { port: 80 }
+    http: { listen: { port: 80 } }
   }, {
-    http: { port: 81 }
+    http: { listen: { port: 81 } }
   }]
 }, {
   nodes: [{
-    http: { port: 82 }
+    http: { listen: { port: 82 } }
   }, {
-    http: { port: 83 }
+    http: { listen: { port: 83 } }
   }]
 }]
 ",
@@ -130,15 +151,15 @@ fn nested_object_arrays_hug_at_each_level() {
 fn element_trivia_or_inline_objects_require_separate_brackets() {
     for (separator, expected) in [("\n# next\n", "  # next\n"), ("\n\n", "\n")] {
         assert_format(
-            &format!("[{{a:{{x:1}}}},{separator}{{a:{{x:2}}}}]"),
+            &format!("[{{a:{{b:{{x:1}}}}}},{separator}{{a:{{b:{{x:2}}}}}}]"),
             &format!(
-                "[\n  {{\n    a: {{ x: 1 }}\n  }},\n{expected}  {{\n    a: {{ x: 2 }}\n  }},\n]\n"
+                "[\n  {{\n    a: {{ b: {{ x: 1 }} }}\n  }},\n{expected}  {{\n    a: {{ b: {{ x: 2 }} }}\n  }},\n]\n"
             ),
         );
     }
     assert_format(
-        "[{a:{x:1}},{a:2}]",
-        "[\n  {\n    a: { x: 1 }\n  },\n  { a: 2 },\n]\n",
+        "[{a:{b:{x:1}}},{a:2}]",
+        "[\n  {\n    a: { b: { x: 1 } }\n  },\n  { a: 2 },\n]\n",
     );
 }
 
