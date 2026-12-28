@@ -1,0 +1,18 @@
+# Changelog
+
+All significant user-visible changes to the `delin` Rust library crate will be documented in this file.
+
+## Unreleased
+
+### Notable changes
+
+* Decouple `delin` versioning and crates.io releases (`rust-v*.*.*`) from `delin-cli`.
+
+## v0.1.0 (2026-12-28)
+
+Initial release:
+
+* Zero-dependency parser (`parse`, `parse_value`) building either a trivia- and path-folding-preserving `Document` or semantic `Value` (`i128` integers, finite `Decimal` floats, insertion-ordered `Object`, `Array`, strings, booleans, and `null`).
+* Canonical idempotent formatter (`format_str`, `render_document`, `render_value`) preserving comments, intentional blank lines, folded key paths, and Zig-style `\\` raw block strings.
+* Strict zero-dependency RFC 8259 JSON conversion (`from_json`, `to_json`, `to_json_pretty`).
+* Optional `serde` serialization and deserialization (`from_str`, `to_string`, `to_value`, `from_value`) behind the `serde` feature.

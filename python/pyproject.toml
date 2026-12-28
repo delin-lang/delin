@@ -46,6 +46,7 @@ include = [
   "src/delin/**",
   "tests/**",
   "README.md",
+  "CHANGELOG.md",
   "pyproject.toml",
   "LICENSE-MIT",
   "LICENSE-APACHE",
