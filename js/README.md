@@ -1,17 +1,15 @@
-# delin
+# @delin-lang/delin
 
 A zero-dependency JavaScript parser, formatter, and JSON converter for [Delin](https://delin-lang.github.io/delin/) (`.dln`). The package includes TypeScript declarations and a command-line tool. It uses ES modules and requires Node.js 20 or later.
 
 ```sh
-npm install delin
+npm install @delin-lang/delin
 ```
-
-Also available under the scoped package `@delin-lang/delin` (with identical exports imported from `@delin-lang/delin`).
 
 ## Read and format Delin
 
 ```js
-import { format, parse, parseDocument, toJson } from "delin";
+import { format, parse, parseDocument, toJson } from "@delin-lang/delin";
 
 const source = "# Local service\nserver.port:8080\nserver.id:9007199254740993";
 const config = parse(source);
@@ -42,7 +40,7 @@ Floating-point literals become finite JavaScript numbers. Use `parseDocument(inp
 ## Write values and convert JSON
 
 ```js
-import { Decimal, formatJson, fromJson, stringify, toJsonPretty } from "delin";
+import { Decimal, formatJson, fromJson, stringify, toJsonPretty } from "@delin-lang/delin";
 
 const settings = new Map([["z", new Decimal(100)], ["200", 42n]]);
 process.stdout.write(stringify(settings)); // z: 100.0 followed by "200": 42
@@ -62,7 +60,7 @@ Both parsers reject duplicate keys, unpaired surrogates, integers outside the si
 ## Syntax highlighting
 
 ```js
-import { tokenizeDelin } from "delin/highlight";
+import { tokenizeDelin } from "@delin-lang/delin/highlight";
 
 const tokens = tokenizeDelin('server.port: 8080\nquery:\n  \\\\SELECT 1\n');
 ```

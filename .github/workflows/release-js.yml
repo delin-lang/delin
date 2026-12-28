@@ -4,12 +4,6 @@ on:
   push:
     tags: ["js-v*.*.*"]
   workflow_dispatch:
-    inputs:
-      publish_scoped:
-        description: Publish @delin-lang/delin from the selected release tag
-        type: boolean
-        required: false
-        default: false
 
 permissions:
   contents: read
@@ -33,7 +27,7 @@ jobs:
           node-version: "24"
           registry-url: https://registry.npmjs.org
       - name: Verify release tag and main branch ancestry
-        if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.publish_scoped)
+        if: startsWith(github.ref, 'refs/tags/')
         shell: bash
         run: |
           VERSION=$(node -p "require('./js/package.json').version")
@@ -48,13 +42,7 @@ jobs:
       - name: Pack dry-run
         working-directory: js
         run: npm pack --dry-run
-      - name: Publish delin
+      - name: Publish @delin-lang/delin
         if: github.event_name == 'push'
         working-directory: js
         run: npm publish --provenance --access public
-      - name: Publish @delin-lang/delin
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_scoped
-        working-directory: js
-        run: |
-          npm pkg set name=@delin-lang/delin
-          npm publish --provenance --access public

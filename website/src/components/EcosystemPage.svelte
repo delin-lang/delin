@@ -5,7 +5,7 @@
     ["Rust Library", "crates.io · delin", "https://crates.io/crates/delin"],
     ["Command-Line Tool", "crates.io · delin-cli", "https://crates.io/crates/delin-cli"],
     ["Python", "PyPI · delin", "https://pypi.org/project/delin/"],
-    ["JavaScript / TypeScript", "GitHub · js/", "https://github.com/delin-lang/delin/tree/main/js"],
+    ["JavaScript / TypeScript", "npm · @delin-lang/delin", "https://www.npmjs.com/package/@delin-lang/delin"],
     ["VS Code Extension", "Marketplace · delin-lang.vscode-delin", "https://marketplace.visualstudio.com/items?itemName=delin-lang.vscode-delin"],
     ["Specification", "RFC 5234 ABNF", "./spec.html"],
     ["Conformance Suite", "GitHub · conformance/", "https://github.com/delin-lang/delin/tree/main/conformance/"],

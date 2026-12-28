@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 import {
   Decimal, DelinError, MAX_DEPTH, format, formatJson, formatStr, fromJson,
   parse, parseDocument, renderValue, stringify, toJson, toJsonPretty,
-} from "delin";
-import { tokenizeDelin } from "delin/highlight";
+} from "@delin-lang/delin";
+import { tokenizeDelin } from "@delin-lang/delin/highlight";
 
 const suite = new URL("../../conformance/", import.meta.url);
 const read = file => readFileSync(new URL(file, suite), "utf8");
