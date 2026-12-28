@@ -1,4 +1,15 @@
+<script module>
+  export const links = [
+    { id: "manifesto", label: "Manifesto", href: "./" },
+    { id: "compare", label: "Compare", href: "./compare.html" },
+    { id: "playground", label: "Playground", href: "./playground.html" },
+    { id: "ecosystem", label: "Ecosystem", href: "./ecosystem.html" },
+    { label: "GitHub ↗", href: "https://github.com/delin-lang/delin" },
+  ]
+</script>
+
 <script>
+  let { active } = $props()
   let theme = $state(document.documentElement.dataset.theme)
 
   function toggleTheme() {
@@ -13,18 +24,14 @@
 </script>
 
 <header>
-  <!-- svelte-ignore a11y_invalid_attribute (The empty fragment returns to the document top.) -->
-  <a class="brand" href="#" aria-label="Delin home">
+  <a class="brand" href="./" aria-label="Delin home">
     <img src="./brand/logo-transparent.svg" alt="Delin" width="28" height="28" />
     Delin <code>.dln</code>
   </a>
   <nav aria-label="Main">
-    <a href="#why-delin">Why Delin</a>
-    <a href="#showcases">Showcases</a>
-    <a href="#highlighting">Highlighting</a>
-    <a href="#playground">Playground</a>
-    <a href="#ecosystem">Ecosystem</a>
-    <a href="https://github.com/delin-lang/delin">GitHub ↗</a>
+    {#each links as link (link.href)}
+      <a href={link.href} aria-current={active === link.id ? "page" : undefined}>{link.label}</a>
+    {/each}
   </nav>
   <button type="button" onclick={toggleTheme} aria-label="Switch to {theme === 'dark' ? 'light' : 'dark'} theme">
     {theme === "dark" ? "☀" : "☾"}
@@ -46,6 +53,13 @@
 
   a { text-decoration: none; color: var(--text-secondary); }
   a:hover, button:hover { color: var(--accent); }
+
+  a[aria-current] {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 5px;
+    text-decoration-thickness: 2px;
+  }
 
   .brand {
     display: flex;

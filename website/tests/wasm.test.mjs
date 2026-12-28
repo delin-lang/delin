@@ -7,12 +7,15 @@ import { run } from "../src/lib/wasm.js"
 
 const dist = new URL("../dist/", import.meta.url)
 
-test("the distribution contains the page and local assets", async () => {
+test("the distribution contains all pages and local assets", async () => {
   const assets = await readdir(new URL("assets/", dist), { withFileTypes: true })
   for (const extension of [".js", ".css"]) {
     assert.ok(assets.some(asset => asset.isFile() && asset.name.endsWith(extension)), extension)
   }
-  for (const path of ["index.html", "brand/logo-transparent.svg", "favicon.svg", "delin_wasm.wasm"]) {
+  for (const path of [
+    "index.html", "compare.html", "playground.html", "ecosystem.html",
+    "brand/logo-transparent.svg", "favicon.svg", "delin_wasm.wasm",
+  ]) {
     const file = await stat(new URL(path, dist))
     assert.ok(file.isFile() && file.size > 0, path)
   }

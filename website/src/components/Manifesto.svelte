@@ -1,0 +1,99 @@
+<script>
+  import Layout from "./Layout.svelte"
+  import { tokenizeDelin } from "../lib/highlight.js"
+
+  const example = tokenizeDelin(String.raw`# Listen on the private network
+server.host: "10.0.0.8"
+server.port: 8080
+
+health: {
+  path: "/ready"
+  timeout: 1.5
+}
+query:
+  \\SELECT "name" FROM services
+  \\WHERE tag = '#public'`)
+</script>
+
+<Layout active="manifesto">
+  <article>
+    <header>
+      <div class="eyebrow">DELIN (.DLN) · MANIFESTO</div>
+      <h1>Static data with explicit boundaries.</h1>
+      <p>When you review a configuration change, you should be able to tell which value changed and where it belongs. Every tool that reads the file should see the same data.</p>
+      <p>Delin (<code>.dln</code>, from <em>delineate</em>) is a strict superset of RFC 8259 JSON. It keeps lexical boundaries explicit. We want to make configuration easier to write without turning it into a programming language.</p>
+    </header>
+
+    <section>
+      <h2>What Fails Today</h2>
+      <p><strong>JSON</strong> is reliable on the wire. In a file you edit by hand, there’s no place for a comment or a trailing comma. SQL, prompts and regular expressions become single lines full of escapes. A single deeply nested setting can take a dozen braces to express.</p>
+      <p><strong>YAML</strong> makes indentation significant. Pasting a block one level too deep can silently change its parent. Depending on the schema, unquoted <code>NO</code>, <code>on</code>, <code>1.0</code> and dates can become booleans, numbers or timestamps. Anchors and merge keys can supply values from distant lines. The sheer size of the specification makes it hard to generate YAML that different readers interpret consistently.</p>
+      <p><strong>TOML</strong> uses <code>[section]</code> and <code>[[array]]</code> headers to set the scope of subsequent keys. Moving a field past a header changes its parent. Nested tables scatter related fields across the file, and a JSON schema that calls for an explicit <code>null</code> has no direct TOML equivalent.</p>
+    </section>
+
+    <section>
+      <h2>What Delin Does Instead</h2>
+      <ol>
+        <li><strong>Mark every boundary.</strong> Braces <code>{"{}"}</code> enclose objects and brackets <code>[]</code> enclose arrays. Indentation never changes the structure.</li>
+        <li><strong>Accept 100% of RFC 8259 JSON syntax.</strong> Start with an existing JSON document and edit it in place. The data model stays the same.</li>
+        <li><strong>Keep related settings together.</strong> Use <code>#</code> for comments, omit commas between lines or leave a trailing comma. Keys like <code>$schema</code> and <code>$ref</code> can stand bare. Dotted paths fold into nested objects. Conflicts are errors, including attempts to reopen an explicit <code>{"{ ... }"}</code> object after it closes.</li>
+        <li><strong>Write raw text line by line.</strong> Borrowing from Zig, Delin takes everything after a <code>\\</code> prefix literally, including quotes, backslashes and <code>#</code>. There’s no closing delimiter to collide with the text.</li>
+        <li><strong>Round-trip predictably.</strong> The parser reads the input in a single <code>O(N)</code> pass with no external I/O. Signed 128-bit integers remain exact and distinct from finite floats. Formatting preserves comments and folded paths. Parse the result for the same value, or format it again for identical bytes.</li>
+      </ol>
+      <figure class="card">
+        <figcaption class="card-header">service.dln</figcaption>
+        <pre class="code">{#each example as token (token)}<span class={token.kind && "tok-" + token.kind}>{token.text}</span>{/each}</pre>
+      </figure>
+    </section>
+
+    <section>
+      <h2>What Delin Will Never Do</h2>
+      <ul>
+        <li>No variables, string interpolation, expressions or functions.</li>
+        <li>No <code>include</code>, <code>import</code>, file access or network requests during parsing.</li>
+        <li>No implicit type guessing or heuristics for unquoted strings.</li>
+        <li>No stateful <code>[section]</code> or <code>[[array]]</code> headers.</li>
+      </ul>
+      <p>Data and computation belong in separate layers. When you need logic, generate <code>.dln</code> from code. The resulting file remains a self-contained value anyone can inspect.</p>
+    </section>
+
+    <section>
+      <h2>Ready to Use Today</h2>
+      <p>Delin ships with a formal RFC 5234 ABNF specification, a cross-language conformance suite, zero-dependency implementations for Rust, Python, JavaScript/TypeScript and WebAssembly, and a VS Code extension.</p>
+      <ul class="links">
+        <li><a href="./compare.html">Compare formats →</a>Read equivalent examples and inspect the syntax.</li>
+        <li><a href="./playground.html">Try in Playground →</a>Format Delin and convert JSON in your browser.</li>
+        <li><a href="./ecosystem.html">Install &amp; Ecosystem →</a>Find packages, editor support and the specification.</li>
+      </ul>
+    </section>
+  </article>
+</Layout>
+
+<style>
+  article {
+    max-width: 740px;
+    margin: 0 auto;
+    padding: 48px 0 64px;
+    color: var(--text-secondary);
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  .eyebrow { font: 600 12px var(--mono); letter-spacing: 0.1em; color: var(--accent); }
+  h1, h2, strong { color: var(--text-primary); }
+  h1 { margin: 16px 0 24px; text-wrap: balance; }
+  p { font: inherit; }
+  p + p, ul + p { margin-top: 16px; }
+  article section { margin-top: 40px; padding: 32px 0 0; border-top: 1px solid var(--border); }
+  code { font-size: 0.9em; color: var(--tok-key); }
+  ol, ul { margin: 0; padding-left: 1.5em; }
+  li::marker { color: var(--accent); font-family: var(--mono); }
+  li + li { margin-top: 8px; }
+  ol li + li { margin-top: 18px; }
+  figure { margin: 24px 0 0; }
+  figcaption { font-family: var(--mono); }
+  .links { padding: 0; margin-top: 20px; font-size: 14px; }
+  .links li { display: flex; flex-wrap: wrap; gap: 0 16px; }
+  a { min-width: 160px; color: var(--accent); text-decoration: none; font-weight: 600; }
+  a:hover { text-decoration: underline; }
+</style>

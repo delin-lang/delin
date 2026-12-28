@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url"
 import { defineConfig } from "vite"
 import { svelte } from "@sveltejs/vite-plugin-svelte"
 
+const websiteDir = fileURLToPath(new URL("./", import.meta.url))
 const rootDir = fileURLToPath(new URL("../", import.meta.url))
 const brandDir = path.resolve(rootDir, "brand")
 const wasmPath = path.resolve(rootDir, "rust/target/wasm32-unknown-unknown/release/delin_wasm.wasm")
@@ -54,4 +55,17 @@ function delinAssets() {
   }
 }
 
-export default defineConfig({ plugins: [svelte(), delinAssets()], base: "./" })
+export default defineConfig({
+  plugins: [svelte(), delinAssets()],
+  base: "./",
+  build: {
+    rollupOptions: {
+      input: {
+        index: path.resolve(websiteDir, "index.html"),
+        compare: path.resolve(websiteDir, "compare.html"),
+        playground: path.resolve(websiteDir, "playground.html"),
+        ecosystem: path.resolve(websiteDir, "ecosystem.html"),
+      },
+    },
+  },
+})

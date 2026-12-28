@@ -6,7 +6,7 @@
     ["Command-Line Tool", "rust/delin-cli"],
     ["Python", "python/"],
     ["JavaScript / TypeScript", "js/"],
-    ["Editor Highlighter", "editors/vscode"],
+    ["VS Code Extension", "editors/vscode"],
     ["Brand Kit", "brand/"],
   ]
 </script>
@@ -37,7 +37,7 @@
   @media (min-width: 600px) {
     div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-  @media (min-width: 960px) {
-    div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (min-width: 1080px) {
+    div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
 </style>
