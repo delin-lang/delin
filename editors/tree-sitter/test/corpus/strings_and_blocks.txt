@@ -1,0 +1,105 @@
+==================
+Quoted escapes and empty string
+==================
+
+["\"\\\/\b\f\n\r\t\u03A9\uD83D\uDE00", ""]
+---
+
+(document
+  (array
+    (string
+      (escape_sequence)
+      (escape_sequence)
+      (escape_sequence)
+      (escape_sequence)
+      (escape_sequence)
+      (escape_sequence)
+      (escape_sequence)
+      (escape_sequence)
+      (escape_sequence)
+      (escape_sequence)
+      (escape_sequence))
+    (string)))
+
+==================
+Escaped quote in a key
+==================
+
+"a\"b": ""
+---
+
+(document
+  (implicit_object
+    (member
+      key: (path (quoted_key (string_content) (escape_sequence) (string_content)))
+      value: (string))))
+
+==================
+Root block surrounded by comments
+==================
+
+# before
+\\first
+\\
+\\last
+# after
+---
+
+(document
+  (comment)
+  (block_string
+    (block_line (block_marker) (block_content))
+    (block_line (block_marker))
+    (block_line (block_marker) (block_content)))
+  (comment))
+
+==================
+Object block preserves punctuation and empty lines
+==================
+
+{
+  text:
+    \\# , } ] "quoted" C:\data\\
+    \\
+    \\last
+    \\
+  next: true
+}
+---
+
+(document
+  (object
+    (member
+      key: (path (bare_key))
+      value: (block_string
+        (block_line (block_marker) (block_content))
+        (block_line (block_marker))
+        (block_line (block_marker) (block_content))
+        (block_line (block_marker))))
+    (member key: (path (bare_key)) value: (boolean))))
+
+==================
+Array blocks separated by a comma on its own line
+==================
+
+[
+  \\one
+  ,
+  \\two
+]
+---
+
+(document
+  (array
+    (block_string (block_line (block_marker) (block_content)))
+    (block_string (block_line (block_marker) (block_content)))))
+
+==================
+Block at EOF without a final newline
+==================
+
+\\last
+---
+
+(document
+  (block_string (block_line (block_marker) (block_content))))

@@ -1,0 +1,188 @@
+==================
+Missing object separator
+:error
+==================
+
+{ a: 1 b: 2 }
+---
+
+==================
+Missing array comma
+:error
+==================
+
+[1
+2]
+---
+
+==================
+Inline member block
+:error
+==================
+
+a: \\hello
+---
+
+==================
+Inline array block
+:error
+==================
+
+[\\hello
+]
+---
+
+==================
+Comment between root block strings
+:error
+==================
+
+\\first
+# interrupted
+\\second
+---
+
+==================
+Comment between array block strings without a comma
+:error
+==================
+
+[
+  \\first
+  # interrupted
+  \\second
+]
+---
+
+==================
+Block consumes closing brace
+:error
+==================
+
+{
+  a:
+  \\hello }
+
+---
+
+==================
+Trailing tokens after scalar
+:error
+==================
+
+true false
+---
+
+==================
+Leading path dot
+:error
+==================
+
+.a: 1
+---
+
+==================
+Trailing path dot
+:error
+==================
+
+a.: 1
+---
+
+==================
+Whitespace before path dot
+:error
+==================
+
+a .b: 1
+---
+
+==================
+Whitespace after path dot
+:error
+==================
+
+a. b: 1
+---
+
+==================
+Comment before path dot
+:error
+==================
+
+a# comment
+.b: 1
+---
+
+==================
+Digit at start of bare key
+:error
+==================
+
+123: "a"
+---
+
+==================
+Leading zero
+:error
+==================
+
+a: 01
+---
+
+==================
+Plus prefix
+:error
+==================
+
+a: +1
+---
+
+==================
+Trailing decimal point
+:error
+==================
+
+a: 1.
+---
+
+==================
+Leading decimal point
+:error
+==================
+
+a: .5
+---
+
+==================
+Incomplete exponent
+:error
+==================
+
+a: 1e+
+---
+
+==================
+Uppercase keyword
+:error
+==================
+
+a: True
+---
+
+==================
+Invalid escape
+:error
+==================
+
+a: "\x20"
+---
+
+==================
+Line break inside quoted string
+:error
+==================
+
+a: "first
+second"
+---

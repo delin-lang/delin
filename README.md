@@ -141,8 +141,9 @@ clusters: [{
 | [rust/delin-wasm](rust/delin-wasm) | Zero-dependency WebAssembly bridge (`delin-wasm`) targeting `wasm32-unknown-unknown`.                                  |
 | [python](python)                   | Zero-dependency Python 3.10+ library and command-line tool (`delin`) with PEP 561 `py.typed` metadata.                 |
 | [js](js)                           | Zero-dependency JavaScript/TypeScript ESM package and command-line tool (`@delin-lang/delin`).                         |
-| [editors/vscode](editors/vscode)   | Zero-dependency VS Code / Cursor / Antigravity extension and universal TextMate / Shiki grammar (`source.delin`).      |
-| [website](website)                 | Official static website, interactive format showcases, syntax highlighting anatomy, and live WebAssembly playground.   |
+| [editors/vscode](editors/vscode)           | Zero-dependency VS Code / Cursor / Antigravity extension and universal TextMate / Shiki grammar (`source.delin`).      |
+| [editors/tree-sitter](editors/tree-sitter) | Tree-sitter ABI 15 grammar (`tree-sitter-delin`), C99 external scanner, queries, and corpus/conformance tests.         |
+| [website](website)                         | Official static website, interactive format showcases, syntax highlighting anatomy, and live WebAssembly playground.   |
 | [brand](brand)                     | Official SVG brand kit (`logo-*`, `mark-*`, `wordmark-*`, `favicon.svg`) and usage guidelines.                         |
 
 ## Rust Library Usage
