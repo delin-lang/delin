@@ -1,31 +1,39 @@
 # Delin Website and Live WebAssembly Playground
 
-Static website, format comparison showcases, syntax highlighting anatomy, and browser-based WebAssembly playground for **Delin** (`.dln`).
+Svelte 5 + Vite static website, 4-column format comparison showcases, interactive syntax highlighting anatomy, and browser-based WebAssembly playground for **Delin** (`.dln`).
 
-## Build
+## Build and Local Preview
 
-From the repository root, build the `delin-wasm` target (`wasm32-unknown-unknown`) and assemble `website/dist`:
+[vite.config.js](vite.config.js) embeds an inline `delinAssets()` plugin that compiles `delin-wasm` (`wasm32-unknown-unknown`) via `cargo build` and serves or emits `delin_wasm.wasm`, `favicon.svg`, and `brand/*.svg` directly without intermediate copies.
+
+Install dependencies from the repository root (requires Rust's `wasm32-unknown-unknown` target via `rustup target add wasm32-unknown-unknown` and Node.js with `npm`):
 
 ```sh
-./website/build.sh
+npm --prefix website ci
 ```
 
-The build requires Rust's `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`).
+Start the Vite development server (`mise run website:dev` is equivalent):
 
-## Local Preview
+```sh
+npm --prefix website run dev
+```
 
-Serve `website/dist` over HTTP so the browser can stream `./delin_wasm.wasm`:
+Build the self-contained static bundle into `website/dist/` (`mise run website:build` is equivalent):
+
+```sh
+npm --prefix website run build
+```
+
+You can also serve `website/dist/` over any static HTTP server after building:
 
 ```sh
 python3 -m http.server -d website/dist 8080
 ```
 
-Then open `http://localhost:8080` in a browser.
-
 ## Verification
 
-Run the zero-dependency Node test suite after `./website/build.sh` to verify the assembled bundle and `delin_wasm.wasm` exports (`delin_alloc`, `delin_free`, `delin_run`, `delin_output_ptr`, `delin_output_len`):
+Run the zero-dependency Node test suite after building `website/dist/` to verify the Vite-bundled output (`index.html`, `assets/*.js`, `assets/*.css`, `brand/logo-transparent.svg`, `favicon.svg`, `delin_wasm.wasm`), `delin_wasm.wasm` operations (`op = 0..3`, empty input, and error caret diagnostics), showcase semantic parity, and lossless highlighting:
 
 ```sh
-node --test website/tests/wasm.test.mjs
+npm --prefix website test
 ```

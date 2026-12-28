@@ -1,21 +1,24 @@
 import assert from "node:assert/strict"
-import { readFile, stat } from "node:fs/promises"
+import { readFile, readdir, stat } from "node:fs/promises"
 import test from "node:test"
+import { highlightTokens, tokenizeDelin } from "../src/lib/highlight.js"
+import { ANATOMY_SNIPPET, inspectScope, SCENARIOS } from "../src/lib/scenarios.js"
+import { run } from "../src/lib/wasm.js"
 
 const dist = new URL("../dist/", import.meta.url)
 
 test("the distribution contains the page and local assets", async () => {
-  for (const path of [
-    "index.html", "style.css", "app.mjs", "favicon.svg", "delin_wasm.wasm",
-    "brand/mark-dark.svg", "brand/mark-light.svg",
-  ]) {
+  const assets = await readdir(new URL("assets/", dist), { withFileTypes: true })
+  for (const extension of [".js", ".css"]) {
+    assert.ok(assets.some(asset => asset.isFile() && asset.name.endsWith(extension)), extension)
+  }
+  for (const path of ["index.html", "brand/logo-transparent.svg", "favicon.svg", "delin_wasm.wasm"]) {
     const file = await stat(new URL(path, dist))
     assert.ok(file.isFile() && file.size > 0, path)
   }
 })
 
 test("the playground uses the bundled WebAssembly module", async t => {
-  const { run } = await import(new URL("app.mjs", dist))
   const { instance } = await WebAssembly.instantiate(await readFile(new URL("delin_wasm.wasm", dist)))
   const execute = (op, source) => run(instance.exports, op, source)
   const source = 'name:"東京"\nserver.port:8080'
@@ -49,11 +52,43 @@ test("the playground uses the bundled WebAssembly module", async t => {
   })
 
   await t.test("report conflict and syntax locations with carets", () => {
-    for (const [input, location] of [["a.b: 1\na: { c: 2 }", /2:\d+/], ["a: [1 2]", /1:\d+/]]) {
+    for (const [input, location] of [["a.b: 1\na: { c: 2 }", /2:1\b/], ["a: [1 2]", /1:7\b/]]) {
       const result = execute(0, input)
       assert.equal(result.status, 1)
       assert.match(result.text, location)
       assert.match(result.text, /\^/)
     }
   })
+
+  for (const scenario of SCENARIOS) {
+    await t.test(scenario.title, () => {
+      const result = execute(1, scenario.delin)
+      assert.equal(result.status, 0, result.text)
+      assert.deepEqual(JSON.parse(result.text), JSON.parse(scenario.json))
+    })
+  }
+})
+
+test("syntax anatomy exposes scopes only for typed, non-whitespace tokens", () => {
+  for (const token of tokenizeDelin(ANATOMY_SNIPPET)) {
+    const details = inspectScope(token)
+    if (!token.kind || !token.text.trim()) {
+      assert.equal(details, undefined)
+    } else {
+      assert.ok(details, token.text)
+      for (const field of ["scope", "role", "description"]) {
+        assert.match(details[field], /\S/, token.text)
+      }
+    }
+  }
+})
+
+test("highlighting preserves every scenario in all four formats", () => {
+  for (const scenario of SCENARIOS) {
+    for (const format of ["delin", "json", "yaml", "toml"]) {
+      const source = scenario[format]
+      const tokens = highlightTokens(source, format)
+      assert.equal(tokens.map(token => token.text).join(""), source, scenario.id + " " + format)
+    }
+  }
 })
