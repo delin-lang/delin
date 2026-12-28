@@ -1,6 +1,6 @@
 <script>
   import Layout from "./Layout.svelte"
-  import { tokenizeDelin } from "#website/lib/highlight.js"
+  import { tokenizeDelin } from "#/lib/highlight.js"
 
   const example = tokenizeDelin(String.raw`# Listen on the private network
 server.host: "10.0.0.8"

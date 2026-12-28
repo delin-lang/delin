@@ -1,8 +1,8 @@
 <script>
   import { onMount } from "svelte"
-  import { loadWasm, run } from "#website/lib/wasm.js"
-  import { tokenizeDelin, tokenizeJson } from "#website/lib/highlight.js"
-  import { PLAYGROUND_PRESETS } from "#website/lib/scenarios.js"
+  import { loadWasm, run } from "#/lib/wasm.js"
+  import { tokenizeDelin, tokenizeJson } from "#/lib/highlight.js"
+  import { PLAYGROUND_PRESETS } from "#/lib/scenarios.js"
 
   const modes = ["Formatted .dln", "Pretty JSON", "Compact JSON", "Strict JSON → .dln"]
   let wasm = $state.raw(null)
