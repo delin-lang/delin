@@ -1,4 +1,4 @@
-import { tokenizeDelin } from "delin/highlight"
+import { tokenizeDelin } from "@delin-lang/delin/highlight"
 
 export { tokenizeDelin }
 

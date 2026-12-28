@@ -140,7 +140,7 @@ clusters: [{
 | [rust/delin-cli](rust/delin-cli)   | Zero-dependency command-line tool (`delin-cli`) providing the `delin` binary (`check`, `fmt`, `to-json`, `from-json`). |
 | [rust/delin-wasm](rust/delin-wasm) | Zero-dependency WebAssembly bridge (`delin-wasm`) targeting `wasm32-unknown-unknown`.                                  |
 | [python](python)                   | Zero-dependency Python 3.10+ library and command-line tool (`delin`) with PEP 561 `py.typed` metadata.                 |
-| [js](js)                           | Zero-dependency JavaScript/TypeScript ESM package and command-line tool (`delin` / `@delin-lang/delin`).               |
+| [js](js)                           | Zero-dependency JavaScript/TypeScript ESM package and command-line tool (`@delin-lang/delin`).                         |
 | [editors/vscode](editors/vscode)   | Zero-dependency VS Code / Cursor / Antigravity extension and universal TextMate / Shiki grammar (`source.delin`).      |
 | [website](website)                 | Official static website, interactive format showcases, syntax highlighting anatomy, and live WebAssembly playground.   |
 | [brand](brand)                     | Official SVG brand kit (`logo-*`, `mark-*`, `wordmark-*`, `favicon.svg`) and usage guidelines.                         |
@@ -222,14 +222,14 @@ assert delin.format_str("server.port :  8080 , ") == "server.port: 8080\n"
 
 ## JavaScript / TypeScript Usage
 
-Install `delin` (or `@delin-lang/delin`) on Node.js 20+ (zero runtime dependencies, ES modules with TypeScript declarations; see [js/README.md](js/README.md)):
+Install `@delin-lang/delin` on Node.js 20+ (zero runtime dependencies, ES modules with TypeScript declarations; see [js/README.md](js/README.md)):
 
 ```sh
-npm install delin
+npm install @delin-lang/delin
 ```
 
 ```js
-import { format, parse, toJson } from "delin";
+import { format, parse, toJson } from "@delin-lang/delin";
 
 const source = "server.port: 8080\n";
 const config = parse(source);

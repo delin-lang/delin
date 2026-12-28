@@ -1,5 +1,5 @@
 {
-  "name": "delin",
+  "name": "@delin-lang/delin",
   "version": "0.1.0",
   "description": "Zero-dependency parser, canonical formatter, and JSON converter for Delin (.dln)",
   "license": "MIT OR Apache-2.0",
