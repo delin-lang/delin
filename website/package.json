@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#/*": "./src/*"
+    "#website/*": "./src/*"
   },
   "scripts": {
     "dev": "vite",

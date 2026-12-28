@@ -1,5 +1,5 @@
-import "#/app.css"
+import "#website/app.css"
 import { mount } from "svelte"
-import SpecPage from "#/components/SpecPage.svelte"
+import SpecPage from "#website/components/SpecPage.svelte"
 
 mount(SpecPage, { target: document.getElementById("app") })

@@ -1,6 +1,6 @@
 <script>
-  import { tokenizeDelin } from "#/lib/highlight.js"
-  import { ANATOMY_SNIPPET, inspectScope } from "#/lib/scenarios.js"
+  import { tokenizeDelin } from "#website/lib/highlight.js"
+  import { ANATOMY_SNIPPET, inspectScope } from "#website/lib/scenarios.js"
 
   const tokens = tokenizeDelin(ANATOMY_SNIPPET)
   let selected = $state(tokens.findIndex(token => token.kind === "dot"))
