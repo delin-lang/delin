@@ -4,7 +4,7 @@
 
 # Delin (`.dln`)
 
-**Delin** (`.dln`, from *delineate*) is a line- and lexical-block-delimited, indentation-insensitive static data and configuration language with zero-dependency Rust, Python, and JavaScript implementations, a cross-language conformance suite, TextMate highlighter, and live WebAssembly playground.
+**Delin** is a line- and lexical-block-delimited, indentation-insensitive static data notation for configs, schemas, and structured documents, with zero-dependency Rust, Python, and JavaScript implementations, a cross-language conformance suite, TextMate highlighter, and live WebAssembly playground.
 
 ## Why Delin
 

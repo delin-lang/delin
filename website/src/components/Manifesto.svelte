@@ -21,7 +21,7 @@ query:
       <div class="eyebrow">DELIN · MANIFESTO</div>
       <h1>Static data with explicit boundaries.</h1>
       <p>When you review a change to a config, schema or data document, you should be able to tell which value changed and where it belongs. Every tool that reads the file should see the same data.</p>
-      <p>Delin is a static data language with explicit lexical boundaries. Whether you are writing a schema, a service config, a catalog or structured data, it should be comfortable to edit by hand and predictable to parse or generate, without turning into a programming language.</p>
+      <p>Delin is a static data notation with explicit lexical boundaries. Whether you are writing a schema, a service config, a catalog or structured data, it should be comfortable to edit by hand and predictable to parse or generate, without turning into a programming language.</p>
       <nav class="actions" aria-label="Explore Delin">
         <a href="./compare.html">
           <span class="action-title">Compare Examples <span aria-hidden="true">→</span></span>
