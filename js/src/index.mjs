@@ -53,13 +53,19 @@ function snippet(source, { start, end, line }) {
 export class DelinError extends SyntaxError {
   constructor(kind, message, source, span, previous) {
     const { column, text } = snippet(source, span);
-    const note = previous ? "\nnote: previous definition here" + snippet(source, previous).text : "";
+    const prior = previous && snippet(source, previous);
+    const note = prior ? "\nnote: previous definition here" + prior.text : "";
     super(message + text + note);
     this.name = "DelinError";
     this.kind = kind;
+    this.reason = message;
     this.line = span.line;
     this.column = column;
     this.offset = span.start;
+    this.endOffset = span.end;
+    if (prior) {
+      this.previous = { line: previous.line, column: prior.column, offset: previous.start, endOffset: previous.end };
+    }
   }
 }
 
@@ -127,7 +133,7 @@ class Lexer {
       if (high >= 0xd800 && high <= 0xdbff && low >= 0xdc00 && low <= 0xdfff) end++;
     }
     const seq = this.source.slice(start, end).replace(/[\r\n]/g, " ");
-    this.fail("InvalidEscape", `invalid escape sequence: ${seq}`, start);
+    this.fail("InvalidEscape", `invalid escape sequence: ${seq}`, start, end);
   }
 
   hexQuad(start) {

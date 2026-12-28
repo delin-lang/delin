@@ -1,7 +1,7 @@
 {
   "name": "vscode-delin",
   "displayName": "Delin",
-  "description": "Syntax highlighting and language configuration for Delin (.dln)",
+  "description": "Syntax highlighting, live diagnostics, formatting, and block string editing for Delin (.dln)",
   "version": "0.1.0",
   "publisher": "delin-lang",
   "icon": "icon.png",
@@ -18,7 +18,7 @@
   "main": "./extension.js",
   "browser": "./extension.js",
   "categories": ["Programming Languages"],
-  "keywords": ["delin", "dln", "config", "configuration", "syntax", "highlighting"],
+  "keywords": ["delin", "dln", "config", "configuration", "syntax", "highlighting", "diagnostics", "formatting", "formatter", "linter"],
   "contributes": {
     "commands": [
       { "command": "delin.toggleBlockString", "title": "Toggle \\\\ Block String", "category": "Delin" },
