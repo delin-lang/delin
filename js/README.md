@@ -1,6 +1,6 @@
 # @delin-lang/delin
 
-A zero-dependency JavaScript parser, formatter, and JSON converter for [Delin](https://delin-lang.github.io/delin/) (`.dln`). The package includes TypeScript declarations and a command-line tool. It uses ES modules and requires Node.js 20 or later.
+A zero-dependency JavaScript parser, formatter, and JSON converter for [Delin](https://delin-lang.github.io/delin/) (`.dln`). The package includes TypeScript declarations and a command-line tool. It uses ES modules and requires Node.js 22 or later.
 
 ```sh
 npm install @delin-lang/delin
