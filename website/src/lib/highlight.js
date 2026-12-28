@@ -1,4 +1,4 @@
-import { tokenizeDelin } from "../../../js/src/highlight.mjs"
+import { tokenizeDelin } from "delin/highlight"
 
 export { tokenizeDelin }
 
