@@ -51,6 +51,7 @@ Engineering guide for contributors and automated agents working on **Delin** (`.
 - **Single-pass and allocation discipline**: Keep lexing, parsing, and conflict checking `O(N)` in input size; never add backtracking passes or global regex engines.
 - **Formatting**: Follow [rust/rustfmt.toml](rust/rustfmt.toml), [taplo.toml](taplo.toml), and [.editorconfig](.editorconfig). Keep each prose paragraph and list item's prose in Markdown files on a single source line, align Markdown tables, and use repository-relative links for intra-repo references.
 - **Spelling**: Keep [typos.toml](typos.toml) minimal (`delin` and `dln` are registered) and run `typos` after editing docs, comments, or identifiers.
+- **Changelog**: Update [CHANGELOG.md](CHANGELOG.md) (or [editors/vscode/CHANGELOG.md](editors/vscode/CHANGELOG.md) for VS Code extension changes) in the same pull request for significant user-visible changes, comparing final behavior against the latest release rather than recording intermediate commit history.
 
 ## Mandatory Verification Commands
 
