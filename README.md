@@ -298,6 +298,10 @@ node conformance/runner.mjs \
   --from-json "./rust/target/release/delin from-json"
 ```
 
+## Contributing
+
+Run `mise run verify` from the repository root to check all implementations, the editors, and the website. See the [contributor guide](AGENTS.md#local-development-with-mise) for setup, focused tasks, and equivalent commands without mise.
+
 ## License
 
 Dual-licensed under `MIT OR Apache-2.0`; see [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).

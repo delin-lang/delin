@@ -58,9 +58,26 @@ Engineering guide for contributors and automated agents working on **Delin** (`.
 - **Spelling**: Keep [typos.toml](typos.toml) minimal (`delin` and `dln` are registered) and run `typos` after editing docs, comments, or identifiers.
 - **Changelog**: Update the root [CHANGELOG.md](CHANGELOG.md) only when [spec/delin.abnf](spec/delin.abnf) changes (conformance test additions do not belong in the specification changelog), and update the relevant component changelog ([rust/delin/CHANGELOG.md](rust/delin/CHANGELOG.md), [rust/delin-edit/CHANGELOG.md](rust/delin-edit/CHANGELOG.md), [rust/delin-cli/CHANGELOG.md](rust/delin-cli/CHANGELOG.md), [go/CHANGELOG.md](go/CHANGELOG.md), [python/CHANGELOG.md](python/CHANGELOG.md), [js/CHANGELOG.md](js/CHANGELOG.md), [editors/vscode/CHANGELOG.md](editors/vscode/CHANGELOG.md), or [editors/tree-sitter/CHANGELOG.md](editors/tree-sitter/CHANGELOG.md)) in the same pull request for significant user-visible changes. Use standard section headings (`Breaking changes`, `Notable changes`, `New features`, `Bug fixes`, and when needed `Improvements` or `Performance improvements`); record non-breaking removals, runtime floor bumps, and packaging changes under `Notable changes`, and keep unreleased components under `## Unreleased` until tagged.
 
+## Local Development with mise
+
+With [mise](https://mise.jdx.dev/) and [rustup](https://rustup.rs/) installed, run these commands from the repository root. The [mise configuration](mise.toml) selects Go, Node.js, Python, Taplo, and typos. Rust uses the active rustup toolchain.
+
+```sh
+mise install
+rustup component add rustfmt clippy
+rustup target add wasm32-unknown-unknown
+mise tasks
+```
+
+- Run `mise run verify` for all mandatory checks, including Tree-sitter, the website build, and WASM tests.
+- Use `mise run check` for static checks and VS Code tests, or `mise run test` for the four language suites and cross-language conformance.
+- For focused work, run a task such as `mise run check:rust`, `mise run test:go`, or `mise run test:conformance`.
+- Run `mise run fmt` to format Rust, Go, and TOML files in place. Run `mise run build` to build the release Command-Line Tool.
+- Run `mise run website:install` before starting the development server with `mise run website:dev`.
+
 ## Mandatory Verification Commands
 
-Run all of the following checks from the repository root before finishing any change:
+Before finishing any change, run `mise run verify` or run all of the following checks from the repository root.
 
 ```sh
 cargo fmt --manifest-path rust/Cargo.toml --all -- --check
@@ -86,7 +103,5 @@ node editors/tree-sitter/test/conformance.mjs
 taplo fmt --check
 typos
 ```
-
-Equivalent `mise` tasks (`website:install`, `website:dev`, `website:build`, `check`, and `test`) are defined in [mise.toml](mise.toml).
 
 GitHub Actions CI runs on Linux (`ubuntu-24.04`) and Windows (`windows-2025`), so run macOS verification locally before opening or merging changes.
