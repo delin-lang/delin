@@ -4,7 +4,7 @@
 
 # Delin (`.dln`)
 
-**Delin** is a line- and lexical-block-delimited, indentation-insensitive static data notation for configs, schemas, and structured documents, with zero-dependency Rust, Go, Python, and JavaScript implementations, a cross-language conformance suite, TextMate highlighter, and live WebAssembly playground.
+**Delin** is a line- and lexical-block-delimited, indentation-insensitive static data notation for configs, schemas, and structured documents, with zero-dependency Rust, Go, Java, Python, and JavaScript implementations, a cross-language conformance suite, TextMate highlighter, and live WebAssembly playground.
 
 All implementations and editor packages in this repository target the **Delin 0.1.0** specification ([spec/delin.abnf](spec/delin.abnf)). Package versions evolve independently while the specification stays on `0.1.0`.
 
@@ -143,6 +143,7 @@ clusters: [{
 | [rust/delin-cli](rust/delin-cli)           | Single official command-line tool (`delin-cli`) providing the `delin` binary (`check`, `fmt`, `to-json`, `from-json`).  |
 | [rust/delin-wasm](rust/delin-wasm)         | Zero-dependency WebAssembly bridge (`delin-wasm`) targeting `wasm32-unknown-unknown`.                                   |
 | [go](go)                                   | Zero-dependency Go 1.24+ pure data library (`github.com/delin-lang/delin/go/delin`).                                    |
+| [java](java)                               | Zero-dependency Java 8+ library with immutable semantic values, Delin rendering and strict JSON conversion.             |
 | [python](python)                           | Zero-dependency Python 3.10+ pure data library (`delin`) with PEP 561 `py.typed` metadata.                              |
 | [js](js)                                   | Zero-dependency JavaScript/TypeScript ESM pure data library (`@delin-lang/delin`).                                      |
 | [editors/vscode](editors/vscode)           | Zero-dependency VS Code / Cursor / Antigravity extension (`delin-wasm`) and universal TextMate / Shiki grammar.         |

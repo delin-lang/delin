@@ -1,4 +1,5 @@
 /editors/vscode/delin_wasm.wasm
+/java/target/
 /python/dist/
 /python/build/
 /python/*.egg-info/

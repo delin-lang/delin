@@ -1,0 +1,40 @@
+name: Java CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+        java: ["8", "11", "17", "21", "25"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      - run: mvn -B -f java/pom.xml clean verify
+      - name: Run shared conformance suite
+        env:
+          CLASSPATH: ${{ runner.os == 'Windows' && 'java/target/classes;java/target/test-classes' || 'java/target/classes:java/target/test-classes' }}
+        run: node conformance/runner.mjs --decoder "java io.github.delinlang.delin.ConformanceMain to-json" --from-json "java io.github.delinlang.delin.ConformanceMain from-json"
