@@ -1,4 +1,4 @@
-# Match the upper end of the CI matrix. Use rustup for Rust components and the WASM target.
+# rustup manages rustfmt, clippy, and the wasm32-unknown-unknown target.
 [tools]
 go = "1.26"
 node = "26"
@@ -6,39 +6,20 @@ python = "3.13"
 taplo = "0.10.0"
 typos = "1.53.0"
 
-[tasks."website:install"]
-dir = "website"
-run = "npm ci"
-
-[tasks."website:dev"]
-dir = "website"
-run = "npm run dev"
-
-[tasks."website:build"]
-dir = "website"
-run = "npm run build"
-
 [tasks.fmt]
-description = "Format Rust, Go and TOML files in place"
+description = "Format Rust, Go, and TOML files in place"
 run = [
   "cargo fmt --manifest-path rust/Cargo.toml --all",
   "(cd go && go fmt ./...)",
   "taplo fmt",
 ]
 
-[tasks.build]
-description = "Build the release delin Command-Line Tool"
-run = "cargo build --manifest-path rust/Cargo.toml --release -p delin-cli"
-
-[tasks.check]
-description = "Run static checks and VS Code extension tests"
-depends = ["lint", "check:python", "check:js", "test:vscode"]
-
 [tasks.lint]
-depends = ["check:rust", "check:go"]
+description = "Run static checks across Rust, Go, Python, JS, TOML, and spelling"
+depends = ["lint:rust", "lint:go", "lint:python", "lint:js"]
 run = ["taplo fmt --check", "typos"]
 
-[tasks."check:rust"]
+[tasks."lint:rust"]
 run = [
   "cargo fmt --manifest-path rust/Cargo.toml --all -- --check",
   "cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings",
@@ -46,22 +27,30 @@ run = [
   'RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path rust/Cargo.toml --workspace --no-deps --all-features',
 ]
 
-[tasks."check:go"]
+[tasks."lint:go"]
 dir = "go"
 run = [
   'files=$(gofmt -l .) && { test -z "$files" || { echo "$files"; exit 1; }; }',
   "go vet ./...",
 ]
 
-[tasks."check:python"]
+[tasks."lint:python"]
 run = "python3 -m compileall -q python/src python/tests"
 
-[tasks."check:js"]
-run = "node --check js/src/index.mjs"
+[tasks."lint:js"]
+run = ["node --check js/src/index.mjs", "node --check js/src/highlight.mjs"]
 
 [tasks.test]
-description = "Run Rust, Go, Python and JavaScript tests and conformance suites"
-depends = ["test:rust", "test:go", "test:python", "test:js", "test:conformance"]
+description = "Run all language, conformance, editor, and website tests"
+depends = [
+  "test:rust",
+  "test:go",
+  "test:python",
+  "test:js",
+  "test:conformance",
+  "test:editors",
+  "test:website",
+]
 
 [tasks."test:rust"]
 run = [
@@ -80,8 +69,8 @@ run = "PYTHONPATH=python/src python3 -m unittest discover -s python/tests -v"
 run = "node --test js/tests/delin.test.mjs"
 
 [tasks."test:conformance"]
-depends = ["build"]
 run = [
+  "cargo build --manifest-path rust/Cargo.toml --release -p delin-cli",
   'node conformance/runner.mjs --decoder "./rust/target/release/delin to-json" --from-json "./rust/target/release/delin from-json"',
   'PYTHONPATH=python/src node conformance/runner.mjs --decoder "python3 python/tests/_conformance.py to-json" --from-json "python3 python/tests/_conformance.py from-json"',
   'node conformance/runner.mjs --decoder "node js/tests/_conformance.mjs to-json" --from-json "node js/tests/_conformance.mjs from-json"',
@@ -94,26 +83,23 @@ run = [
   ''',
 ]
 
-[tasks."build:wasm"]
-run = "cargo build --manifest-path rust/Cargo.toml -p delin-wasm --target wasm32-unknown-unknown --release"
-
-[tasks."test:vscode"]
-depends = ["build:wasm"]
-run = "node --test editors/vscode/tests/*.test.mjs"
-
-[tasks."test:wasm"]
+[tasks."test:editors"]
 run = [
-  { task = "website:install" },
-  { task = "website:build" },
-  "node --test website/tests/wasm.test.mjs",
-]
-
-[tasks."test:tree-sitter"]
-run = [
+  "cargo build --manifest-path rust/Cargo.toml -p delin-wasm --target wasm32-unknown-unknown --release",
+  "node --test editors/vscode/tests/*.test.mjs",
   "npx --yes tree-sitter-cli@0.26.8 test -p editors/tree-sitter",
   "node editors/tree-sitter/test/conformance.mjs",
 ]
 
+[tasks."test:website"]
+dir = "website"
+run = ["test -d node_modules || npm ci", "npm run build", "npm test"]
+
 [tasks.verify]
-description = "Run all required checks, including the website, WASM and Tree-sitter"
-depends = ["check", "test", "test:wasm", "test:tree-sitter"]
+description = "Run all static checks and tests"
+depends = ["lint", "test"]
+
+[tasks.website]
+description = "Start the local website development server"
+dir = "website"
+run = ["test -d node_modules || npm ci", "npm run dev"]

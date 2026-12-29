@@ -300,7 +300,7 @@ node conformance/runner.mjs \
 
 ## Contributing
 
-Run `mise run verify` from the repository root to check all implementations, the editors, and the website. See the [contributor guide](AGENTS.md#local-development-with-mise) for setup, focused tasks, and equivalent commands without mise.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup and common `mise` tasks (`mise run verify`), and [AGENTS.md](AGENTS.md) for design invariants, component layout, and repository conventions.
 
 ## License
 
