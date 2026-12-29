@@ -13,7 +13,7 @@ const grammar = readJson("syntaxes/delin.tmLanguage.json");
 test("extension registers the standalone Delin grammar and configuration", () => {
   assert.equal(manifest.name, "vscode-delin");
   assert.equal(manifest.displayName, "Delin");
-  assert.equal(manifest.description, "Syntax highlighting and language configuration for Delin (.dln)");
+  assert.equal(manifest.description, "Syntax highlighting, live diagnostics, formatting, and block string editing for Delin (.dln)");
   assert.equal(manifest.version, "0.1.0");
   assert.equal(manifest.license, "MIT OR Apache-2.0");
   assert.deepEqual(manifest.repository, { type: "git", url: "https://github.com/delin-lang/delin" });

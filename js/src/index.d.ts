@@ -7,11 +7,20 @@ export class DelinError extends SyntaxError {
     | "InvalidEscape" | "ControlChar" | "InvalidBlockString" | "InvalidNumber"
     | "NumberOutOfRange" | "DuplicateKey" | "PathConflict" | "ReopenedExplicitObject"
     | "DepthLimitExceeded";
+  readonly reason: string;
   /** One-based line and Unicode scalar column. */
   readonly line: number;
   readonly column: number;
   /** Zero-based UTF-16 code-unit index in the input string. */
   readonly offset: number;
+  /** Exclusive end index in UTF-16 code units. */
+  readonly endOffset: number;
+  readonly previous?: {
+    readonly line: number;
+    readonly column: number;
+    readonly offset: number;
+    readonly endOffset: number;
+  };
 }
 
 export class Decimal {

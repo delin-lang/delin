@@ -1,0 +1,158 @@
+==================
+Empty document
+==================
+
+
+---
+
+(document)
+
+==================
+Only comments
+==================
+
+# first
+# second
+---
+
+(document (comment) (comment))
+
+==================
+Root true
+==================
+
+true
+---
+
+(document (boolean))
+
+==================
+Root false
+==================
+
+false
+---
+
+(document (boolean))
+
+==================
+Root null
+==================
+
+null
+---
+
+(document (null))
+
+==================
+Root -42
+==================
+
+-42
+---
+
+(document (integer))
+
+==================
+Root 1.5e-2
+==================
+
+1.5e-2
+---
+
+(document (float))
+
+==================
+Root "hi"
+==================
+
+"hi"
+---
+
+(document (string (string_content)))
+
+==================
+Keywords as root keys
+==================
+
+true: 1
+false.a: 2
+null: 3
+---
+
+(document
+  (implicit_object
+    (member key: (path (bare_key)) value: (integer))
+    (member key: (path (bare_key) (bare_key)) value: (integer))
+    (member key: (path (bare_key)) value: (integer))))
+
+==================
+Root boolean with EOF comment
+==================
+
+false # comment
+---
+
+(document (boolean) (comment))
+
+==================
+Dollar key and quoted path segments
+==================
+
+$schema: "v"
+a."b.c"."": 1
+---
+
+(document
+  (implicit_object
+    (member key: (path (bare_key)) value: (string (string_content)))
+    (member
+      key: (path (bare_key) (quoted_key (string_content)) (quoted_key))
+      value: (integer))))
+
+==================
+Object separators and comments around the colon
+==================
+
+{
+  a # key
+  : # value
+  1
+  b: 2, c: 3
+  , d: 4,
+}
+---
+
+(document
+  (object
+    (member
+      key: (path (bare_key))
+      (comment)
+      (comment)
+      value: (integer))
+    (member key: (path (bare_key)) value: (integer))
+    (member key: (path (bare_key)) value: (integer))
+    (member key: (path (bare_key)) value: (integer))))
+
+==================
+Array with empty containers and a trailing comma
+==================
+
+[{}, [], null,]
+---
+
+(document (array (object) (array) (null)))
+
+==================
+Hugged object array
+==================
+
+[{a: 1}, {b: [2, 3,]}]
+---
+
+(document
+  (array
+    (object
+      (member key: (path (bare_key)) value: (integer)))
+    (object
+      (member key: (path (bare_key)) value: (array (integer) (integer))))))

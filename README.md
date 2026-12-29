@@ -132,18 +132,19 @@ clusters: [{
 
 ## Monorepo Layout
 
-| Component                          | Purpose                                                                                                                |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| [spec/delin.abnf](spec/delin.abnf) | Normative RFC 5234 formal grammar and semantic rules for Delin (`.dln`).                                               |
-| [conformance](conformance)         | Cross-language `toml-test`-style conformance fixtures (`valid/`, `invalid/`) and lossless BigInt AST runner.           |
-| [rust/delin](rust/delin)           | Zero-dependency core Rust library (`delin`) with optional `serde` integration.                                         |
-| [rust/delin-cli](rust/delin-cli)   | Zero-dependency command-line tool (`delin-cli`) providing the `delin` binary (`check`, `fmt`, `to-json`, `from-json`). |
-| [rust/delin-wasm](rust/delin-wasm) | Zero-dependency WebAssembly bridge (`delin-wasm`) targeting `wasm32-unknown-unknown`.                                  |
-| [go](go)                           | Zero-dependency Go 1.24+ library (`delin`) and command-line tool (`cmd/delin`).                                        |
-| [python](python)                   | Zero-dependency Python 3.10+ library and command-line tool (`delin`) with PEP 561 `py.typed` metadata.                 |
-| [js](js)                           | Zero-dependency JavaScript/TypeScript ESM package and command-line tool (`@delin-lang/delin`).                         |
-| [editors/vscode](editors/vscode)   | Zero-dependency VS Code / Cursor / Antigravity extension and universal TextMate / Shiki grammar (`source.delin`).      |
-| [website](website)                 | Official static website, interactive format showcases, syntax highlighting anatomy, and live WebAssembly playground.   |
+| Component                                  | Purpose                                                                                                                |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| [spec/delin.abnf](spec/delin.abnf)         | Normative RFC 5234 formal grammar and semantic rules for Delin (`.dln`).                                               |
+| [conformance](conformance)                 | Cross-language `toml-test`-style conformance fixtures (`valid/`, `invalid/`) and lossless BigInt AST runner.           |
+| [rust/delin](rust/delin)                   | Zero-dependency core Rust library (`delin`) with optional `serde` integration.                                         |
+| [rust/delin-cli](rust/delin-cli)           | Zero-dependency command-line tool (`delin-cli`) providing the `delin` binary (`check`, `fmt`, `to-json`, `from-json`). |
+| [rust/delin-wasm](rust/delin-wasm)         | Zero-dependency WebAssembly bridge (`delin-wasm`) targeting `wasm32-unknown-unknown`.                                  |
+| [go](go)                                   | Zero-dependency Go 1.24+ library (`delin`) and command-line tool (`cmd/delin`).                                        |
+| [python](python)                           | Zero-dependency Python 3.10+ library and command-line tool (`delin`) with PEP 561 `py.typed` metadata.                 |
+| [js](js)                                   | Zero-dependency JavaScript/TypeScript ESM package and command-line tool (`@delin-lang/delin`).                         |
+| [editors/vscode](editors/vscode)           | Zero-dependency VS Code / Cursor / Antigravity extension and universal TextMate / Shiki grammar (`source.delin`).      |
+| [editors/tree-sitter](editors/tree-sitter) | Tree-sitter ABI 15 grammar (`tree-sitter-delin`), C99 external scanner, queries, and corpus/conformance tests.         |
+| [website](website)                         | Official static website, interactive format showcases, syntax highlighting anatomy, and live WebAssembly playground.   |
 | [brand](brand)                     | Official SVG brand kit (`logo-*`, `mark-*`, `wordmark-*`, `favicon.svg`) and usage guidelines.                         |
 
 ## Rust Library Usage

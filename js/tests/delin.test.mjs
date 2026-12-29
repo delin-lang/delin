@@ -108,9 +108,12 @@ test("conflicts identify the offending segment and previous definition", () => {
   assert.throws(() => parse(source), error => {
     assert.ok(error instanceof SyntaxError && error instanceof DelinError);
     assert.equal(error.kind, "DuplicateKey");
+    assert.equal(error.reason, 'duplicate key "key"');
     assert.equal(error.line, 2);
     assert.equal(error.column, 5);
     assert.equal(error.offset, source.lastIndexOf("key"));
+    assert.equal(error.endOffset, source.lastIndexOf("key") + 3);
+    assert.deepEqual(error.previous, { line: 1, column: 5, offset: 5, endOffset: 8 });
     assert.equal(error.message, 'duplicate key "key" at 2:5\n2 | "😀".key: 2\n  |     ^^^\n'
       + 'note: previous definition here at 1:5\n1 | "😀".key: 1\n  |     ^^^');
     return true;
@@ -120,6 +123,24 @@ test("conflicts identify the offending segment and previous definition", () => {
   }
   for (const src of ["a.b: 1, a: []", "a: 1, a: {}", "a: [], a.b: false"]) {
     assert.throws(() => parse(src), { kind: "PathConflict" });
+  }
+});
+
+test("non-conflict errors expose UTF-16 spans and an empty span at EOF", () => {
+  for (const [source, reason, offset, endOffset] of [
+    ["a: 😀", "unexpected character '😀'", 3, 5],
+    ['"\\😀"', 'invalid escape sequence: \\😀', 1, 4],
+    ['"\\u12😀"', 'invalid escape sequence: \\u12😀', 1, 7],
+    ["a:", "unexpected end of input", 2, 2],
+  ]) {
+    assert.throws(() => parse(source), error => {
+      assert.ok(error instanceof DelinError);
+      assert.equal(error.previous, undefined);
+      assert.equal(error.reason, reason);
+      assert.equal(error.offset, offset);
+      assert.equal(error.endOffset, endOffset);
+      return true;
+    });
   }
 });
 

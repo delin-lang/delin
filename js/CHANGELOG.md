@@ -11,6 +11,7 @@ All significant user-visible changes to the `@delin-lang/delin` JavaScript / Typ
 ### New features
 
 * Export the zero-dependency, browser-safe `@delin-lang/delin/highlight` tokenizer (`tokenizeDelin`) with TypeScript declarations.
+* Expose structured UTF-16 span properties (`reason`, `endOffset`, and optional `previous`) on `DelinError` alongside existing `message`, `kind`, `line`, `column`, and `offset` fields.
 
 ## v0.1.0 (2026-12-28)
 
