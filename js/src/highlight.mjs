@@ -20,7 +20,7 @@ export function tokenizeDelin(source) {
   }
 
   function onLine(j) {
-    return j < source.length && source[j] !== "\r" && source[j] !== "\n";
+    return j < source.length && source[j] !== "\n" && !source.startsWith("\r\n", j);
   }
 
   function quoted() {
@@ -43,13 +43,13 @@ export function tokenizeDelin(source) {
 
   while (i < source.length) {
     const c = source[i];
-    if (c === "\r" || c === "\n") {
-      take(i + (source.startsWith("\r\n", i) ? 2 : 1));
+    if (c === "\n" || source.startsWith("\r\n", i)) {
+      take(i + (c === "\r" ? 2 : 1));
       lineStart = true;
       path.length = 0;
       continue;
     }
-    if (c === " " || c === "\t") {
+    if (c === " " || c === "\t" || c === "\r") {
       let j = i + 1;
       while (source[j] === " " || source[j] === "\t") j++;
       take(j);
@@ -59,7 +59,8 @@ export function tokenizeDelin(source) {
       if (c !== "#" && lineStart) take(i + 2, "prefix");
       let j = i;
       while (onLine(j)) j++;
-      take(j, c === "#" ? "comment" : lineStart ? "raw" : "illegal");
+      const validBlock = lineStart && !source.slice(i, j).includes("\r");
+      take(j, c === "#" ? "comment" : validBlock ? "raw" : "illegal");
       continue;
     }
     lineStart = false;

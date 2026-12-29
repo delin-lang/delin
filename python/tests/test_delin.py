@@ -144,12 +144,12 @@ class Values(unittest.TestCase):
         with self.assertRaises(delin.DelinDecodeError) as ctx:
             delin.loads(source)
         error = ctx.exception
-        self.assertEqual((error.lineno, error.colno, error.pos), (3, 9, source.rindex('"😀"')))
+        self.assertEqual((error.lineno, error.colno, error.pos), (2, 11, source.rindex('"😀"')))
         self.assertEqual(error.msg, 'duplicate key "😀"')
         self.assertEqual(
             str(error),
-            'duplicate key "😀" at 3:9\n3 | \t"😀":1, "😀":2}\n  | \t       ^^^\n'
-            'note: previous definition here at 3:2\n3 | \t"😀":1, "😀":2}\n  | \t^^^',
+            'duplicate key "😀" at 2:11\n2 | { \t"😀":1, "😀":2}\n  |   \t       ^^^\n'
+            'note: previous definition here at 2:4\n2 | { \t"😀":1, "😀":2}\n  |   \t^^^',
         )
         unpickled = pickle.loads(pickle.dumps(error))
         self.assertEqual(str(unpickled), str(error))
@@ -191,7 +191,7 @@ class Layout(unittest.TestCase):
 
     def test_raw_lines_and_comments(self):
         self.assert_format(
-            '[\r\n\\\\one#\r,\n"two\\nthree",\n\\\\last\n]',
+            '[\r\n\\\\one#\r\n,\n"two\\nthree",\n\\\\last\n]',
             "[\n  \\\\one#\n  ,\n  \\\\two\n  \\\\three\n  ,\n  \\\\last\n]\n",
         )
         self.assert_format('a:"x\\ny"# note', 'a: "x\\ny" # note\n')

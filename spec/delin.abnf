@@ -56,30 +56,22 @@ implicit-object = eof-ws / ( ws top-members )
 ; 2. Whitespace, Line Breaks, and Comments
 ; ----------------------------------------------------------------------------
 ;
-; - Horizontal whitespace (`hws`) consists of spaces (U+0020) and horizontal
-;   tabs (U+0009).
-; - Line breaks (`line-break`) cover CRLF (%x0D.0A), LF (%x0A), and standalone
-;   CR (%x0D) for 100% RFC 8259 JSON `ws` superset compatibility. Lexers match
-;   CRLF (%x0D.0A) greedily as a single line break.
-; - `#` introduces a line comment extending greedily to the next `line-break`
-;   or EOF.
-; - `ws` matches arbitrary horizontal whitespace, comments, and line breaks
-;   preceding another token (every comment in `ws` is terminated by a
-;   `line-break`).
-; - `nl-ws` is the subset of `ws` containing at least one `line-break`; `ws`
-;   partitions disjointly into `hws` (0 line breaks) and `nl-ws` (>= 1 line
-;   breaks), and every `nl-ws` leaves the cursor at the start of a line after
-;   `*(SP / HTAB)`.
-; - `eof-ws` matches trailing `ws` plus an optional final `#` comment at EOF
-;   without a trailing line break.
+; - Only LF and CRLF are line breaks. Match CRLF greedily as one unit before
+;   considering CR as whitespace or comment text. A standalone CR counts as
+;   one column and is whitespace wherever SP or HTAB is allowed outside strings.
+;   This preserves RFC 8259 whitespace without allowing CR to separate members.
+; - A # comment extends to the next line break or EOF, including any standalone
+;   CR in its text. Canonical formatting renders each such CR as one space.
+; - ws allows comments terminated by a line break. nl-ws requires at least
+;   one line break. eof-ws also allows a final comment without a line break.
 
-hws-char        = %x20 / %x09                 ; SP / HTAB
+hws-char        = %x20 / %x09 / %x0D          ; SP / HTAB / standalone CR
 hws             = *hws-char
 
-line-break      = %x0D.0A / %x0A / %x0D       ; CRLF / LF / CR (greedy CRLF)
+line-break      = %x0D.0A / %x0A              ; CRLF / LF
 
 comment         = %x23 *comment-char          ; "#" to end of line
-comment-char    = %x09 / %x20-7E / non-ascii  ; HTAB or printable Unicode scalar
+comment-char    = hws-char / %x21-7E / non-ascii
 
 ws              = *( hws-char / ( [ comment ] line-break ) )
 nl-ws           = hws [ comment ] line-break ws
@@ -226,8 +218,10 @@ unicode-escape  = %x75 4HEXDIG                ; \uXXXX (paired surrogates requir
 
 ; Zig-style `\\` raw block strings:
 ; - One or more contiguous lines, each starting on its own line (`BOF` or after
-;   `line-break`) with optional `hws` (`SP` / `HTAB`) followed by `\\` (%x5C.5C)
+;   `line-break`) with optional `hws` followed by `\\` (%x5C.5C)
 ;   and zero or more `block-char`s matched greedily up to `line-break` or EOF.
+; - A standalone CR in block content is a forbidden control character. It
+;   cannot terminate a block line or introduce a continuation.
 ; - Zero escape processing is performed on `block-char`s, and `#`, `,`, `}`, `]`
 ;   on a `\\` line are literal string characters rather than delimiters/comments.
 ; - LF (U+000A, `\n`) is inserted ONLY between adjacent `\\` lines; the

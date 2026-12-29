@@ -1,2 +1,3 @@
 * text=auto eol=lf
-conformance/valid/15_mixed_line_endings_crlf_and_cr.dln -text
+conformance/valid/15_mixed_line_endings_crlf_and_cr.dln -text whitespace=cr-at-eol
+conformance/invalid/*_cr_*.dln -text

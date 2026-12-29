@@ -70,7 +70,7 @@ func (out *renderer) trivia(items []TriviaItem, indent int) {
 		}
 		out.spaces(indent)
 		out.WriteByte('#')
-		out.WriteString(item.Comment.Text)
+		out.WriteString(strings.ReplaceAll(item.Comment.Text, "\r", " "))
 		out.WriteByte('\n')
 		blank = false
 	}
@@ -79,7 +79,7 @@ func (out *renderer) trivia(items []TriviaItem, indent int) {
 func (out *renderer) comment(c *Comment) {
 	if c != nil {
 		out.WriteString(" #")
-		out.WriteString(c.Text)
+		out.WriteString(strings.ReplaceAll(c.Text, "\r", " "))
 	}
 }
 

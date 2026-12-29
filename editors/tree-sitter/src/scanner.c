@@ -31,31 +31,27 @@ void tree_sitter_delin_external_scanner_deserialize(void *payload, const char *b
 }
 
 static bool is_hws(int32_t c) {
-  return c == ' ' || c == '\t';
+  return c == ' ' || c == '\t' || c == '\r';
 }
 
 static bool is_block_char(int32_t c) {
   return c == '\t' || (c >= 0x20 && c <= 0x7E) || c >= 0x80;
 }
 
-static bool skip_line_break(TSLexer *lexer) {
-  if (lexer->lookahead == '\r') {
-    lexer->advance(lexer, false);
-    if (lexer->lookahead == '\n') lexer->advance(lexer, false);
-    return true;
-  }
-  if (lexer->lookahead != '\n') return false;
-  lexer->advance(lexer, false);
-  return true;
-}
-
 // Leave each comment to the grammar so lookahead never rescans a run of comments.
 static void skip_plain_ws(TSLexer *lexer, bool *saw_newline) {
-  for (;;) {
-    while (is_hws(lexer->lookahead)) lexer->advance(lexer, false);
-    if (!skip_line_break(lexer)) return;
-    *saw_newline = true;
+  while (is_hws(lexer->lookahead) || lexer->lookahead == '\n') {
+    if (lexer->lookahead == '\n') *saw_newline = true;
+    lexer->advance(lexer, false);
   }
+}
+
+// Reject a lone CR before the grammar can skip it as whitespace.
+static bool mark_block_token(TSLexer *lexer) {
+  lexer->mark_end(lexer);
+  if (lexer->lookahead != '\r') return true;
+  lexer->advance(lexer, false);
+  return lexer->lookahead == '\n';
 }
 
 static bool scan_marker(TSLexer *lexer) {
@@ -71,11 +67,11 @@ bool tree_sitter_delin_external_scanner_scan(void *payload, TSLexer *lexer, cons
   if (valid_symbols[ERROR_SENTINEL]) return false;
 
   if (valid_symbols[BLOCK_MARKER]) {
-    while (is_hws(lexer->lookahead) || lexer->lookahead == '\r' || lexer->lookahead == '\n') {
+    while (is_hws(lexer->lookahead) || lexer->lookahead == '\n') {
       lexer->advance(lexer, true);
     }
     if (!scan_marker(lexer)) return false;
-    lexer->mark_end(lexer);
+    if (!mark_block_token(lexer)) return false;
     lexer->result_symbol = BLOCK_MARKER;
     return true;
   }
@@ -84,7 +80,7 @@ bool tree_sitter_delin_external_scanner_scan(void *payload, TSLexer *lexer, cons
     do {
       lexer->advance(lexer, false);
     } while (is_block_char(lexer->lookahead));
-    lexer->mark_end(lexer);
+    if (!mark_block_token(lexer)) return false;
     lexer->result_symbol = BLOCK_CONTENT;
     return true;
   }
@@ -102,7 +98,13 @@ bool tree_sitter_delin_external_scanner_scan(void *payload, TSLexer *lexer, cons
 
   // End the block before the grammar can consume an intervening comment.
   if (valid_symbols[BLOCK_CONT] || valid_symbols[BLOCK_END]) {
-    if (valid_symbols[BLOCK_CONT] && skip_line_break(lexer)) {
+    if (lexer->lookahead == '\r') {
+      lexer->advance(lexer, false);
+      if (lexer->lookahead != '\n') return false;
+    }
+    if (!lexer->eof(lexer) && lexer->lookahead != '\n') return false;
+    if (valid_symbols[BLOCK_CONT] && lexer->lookahead == '\n') {
+      lexer->advance(lexer, false);
       while (is_hws(lexer->lookahead)) lexer->advance(lexer, false);
       if (scan_marker(lexer)) {
         lexer->result_symbol = BLOCK_CONT;

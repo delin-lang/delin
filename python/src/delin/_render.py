@@ -92,14 +92,14 @@ def _inline(node: Node, prefix: int, allow_nested: bool = True) -> str | None:
 
 
 def _comment(comment: Comment | None) -> str:
-    return " #" + comment.text if comment else ""
+    return " #" + comment.text.replace("\r", " ") if comment else ""
 
 
 def _trivia(out: list[str], trivia: Trivia, indent: str) -> None:
     blank = False
     for item in trivia:
         if item is not None:
-            out.append(indent + "#" + item.text + "\n")
+            out.append(indent + "#" + item.text.replace("\r", " ") + "\n")
         elif not blank:
             out.append("\n")
         blank = item is None

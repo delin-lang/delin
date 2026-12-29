@@ -27,8 +27,9 @@ from ._model import (
 _NUMBER = re.compile(r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
 _NUMBER_TEXT = re.compile(r"[A-Za-z0-9_$.+-]+")
 _STRING_SPECIAL = re.compile(r'["\\\x00-\x1f\ud800-\udfff]')
-_LINE_END = re.compile(r"[\x00-\x08\x0a-\x1f\x7f\ud800-\udfff]")
-_CONTINUATION = re.compile(r"(?:\r\n?|\n)[ \t]*\\\\")
+_COMMENT_END = re.compile(r"\r?\n|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ud800-\udfff]")
+_BLOCK_END = re.compile(r"[\x00-\x08\x0a-\x1f\x7f\ud800-\udfff]")
+_CONTINUATION = re.compile(r"\r?\n[ \t\r]*\\\\")
 _ESCAPES = {'"': '"', "\\": "\\", "/": "/", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t"}
 _LITERALS = {"true": True, "false": False, "null": None}
 
@@ -60,20 +61,20 @@ class _Lexer:
             self._error("UnexpectedChar", f"unexpected character {char!r}", self.pos)
         self._error("ControlChar", f"unescaped control character U+{ord(char):04X}", self.pos)
 
-    def _line_text(self) -> str:
+    def _line_text(self, end: re.Pattern[str]) -> str:
         start = self.pos
-        match = _LINE_END.search(self.source, start)
+        match = end.search(self.source, start)
         self.pos = match.start() if match else len(self.source)
-        if match and match[0] not in "\r\n":
+        if match and not LINE_BREAK.match(self.source, self.pos):
             self._invalid_char()
         return self.source[start : self.pos]
 
     def _block(self) -> str:
-        lines = [self._line_text()]
+        lines = [self._line_text(_BLOCK_END)]
         while match := _CONTINUATION.match(self.source, self.pos):
             self.line += 1
             self.pos = match.end()
-            lines.append(self._line_text())
+            lines.append(self._line_text(_BLOCK_END))
         return "\n".join(lines)
 
     def _invalid_escape(self, start: int) -> NoReturn:
@@ -151,17 +152,17 @@ class _Lexer:
         last_content = self.line if self.pos else 0
         while self.pos < len(source):
             char = source[self.pos]
-            if char in " \t":
-                self.pos += 1
-            elif match := LINE_BREAK.match(source, self.pos):
+            if match := LINE_BREAK.match(source, self.pos):
                 if self.line > last_content and not self.strict:
                     trivia.append(None)
                 self.pos = match.end()
                 self.line += 1
+            elif char in " \t\r":
+                self.pos += 1
             elif char == "#" and not self.strict:
                 self.pos += 1
                 last_content = self.line
-                trivia.append(Comment(self._line_text(), self.line))
+                trivia.append(Comment(self._line_text(_COMMENT_END), self.line))
             else:
                 break
         else:

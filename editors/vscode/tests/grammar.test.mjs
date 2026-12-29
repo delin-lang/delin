@@ -178,6 +178,8 @@ const objectClose = ["}", "punctuation.definition.dictionary.end.delin"];
 
 test("service paths distinguish folded dots from quoted key content", () => {
   checkLines(
+    ["a\r: 1 # x\rb: 2", ["a", key], colon, ["1", integer],
+      ["#", "punctuation.definition.comment.delin"], [" x\rb: 2", "comment.line.number-sign.delin"]],
     ['{a:1,"}":2}', objectOpen, ["a", key], colon, ["1", integer], comma,
       begin, ["}", quotedKey], end, colon, ["2", integer], objectClose],
     ["server.http : 80 # port", ["server", key], dot, ["http", key], colon, ["80", integer],
@@ -193,6 +195,8 @@ test("catalog block lines consume SQL, escapes and comment markers literally", (
   const block = "string.unquoted.block.delin";
   checkLines(
     ["query:", ["query", key], colon],
+    ["\r\\\\raw", marker, ["raw", block]],
+    ["\\\\a\rb", ["\\\\a\rb", "invalid.illegal.block-string.delin"]],
     ["  \\\\SELECT * FROM db", marker, ["SELECT * FROM db", block]],
     ["\\\\\\d+\\.\\d+ # not comment", marker, ["\\d+\\.\\d+ # not comment", block]],
     ["a: \\\\bad", ["a", key], colon, ["\\\\bad", "invalid.illegal.block-string.delin"]],

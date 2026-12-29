@@ -228,7 +228,7 @@ func TestInvalidValues(t *testing.T) {
 }
 
 func TestConflictDiagnostics(t *testing.T) {
-	_, err := Parse([]byte("id: 1\r\n  id: 2\nnext: 3"))
+	_, err := Parse([]byte("id: 1\r\n\r id: 2\nnext: 3"))
 	requireKind(t, err, ErrDuplicateKey)
 	var e *Error
 	if !errors.As(err, &e) || e.Previous != (Span{0, 2, 1, 1}) || e.Span != (Span{9, 11, 2, 3}) {

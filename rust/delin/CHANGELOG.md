@@ -4,6 +4,10 @@ All significant user-visible changes to the `delin` Rust library crate will be d
 
 ## Unreleased
 
+### Breaking changes
+
+* Treat standalone CR as whitespace between tokens. Only LF and CRLF separate object members, end comments, and introduce raw block lines. A standalone CR in raw block content is an error. Formatting replaces standalone CR in comments with a space.
+
 ### Notable changes
 
 * Decouple `delin` versioning and crates.io releases (`rust-v*.*.*`) from `delin-cli`.

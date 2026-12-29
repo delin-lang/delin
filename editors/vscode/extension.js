@@ -42,15 +42,15 @@ function width(text) {
 
 function snippet(source, { start, end, line }) {
   const before = source.slice(0, start);
-  const lineStart = Math.max(before.lastIndexOf("\r"), before.lastIndexOf("\n")) + 1;
+  const lineStart = before.lastIndexOf("\n") + 1;
   const rest = source.slice(start);
-  const newline = rest.search(/[\r\n]/);
+  const newline = rest.search(/\r?\n/);
   const lineEnd = newline < 0 ? source.length : start + newline;
   const pad = source.slice(lineStart, start).replace(/[^\t]/gu, " ");
   const carets = "^".repeat(Math.max(1, width(source.slice(start, Math.min(end, lineEnd)))));
   const column = pad.length + 1;
   const gutter = " ".repeat(String(line).length);
-  const text = ` at ${line}:${column}\n${line} | ${source.slice(lineStart, lineEnd)}\n${gutter} | ${pad}${carets}`;
+  const text = ` at ${line}:${column}\n${line} | ${source.slice(lineStart, lineEnd).replaceAll("\r", " ")}\n${gutter} | ${pad}${carets}`;
   return { column, text };
 }
 
@@ -105,12 +105,13 @@ class Lexer {
     return part;
   }
 
-  lineText() {
+  lineText(comment = false) {
     const start = this.pos;
     while (this.pos < this.source.length) {
       const c = this.source[this.pos];
-      if (c === "\n" || c === "\r") break;
-      if ((c < " " && c !== "\t") || c === "\x7f") this.control(this.pos);
+      if (c === "\n" || this.source.startsWith("\r\n", this.pos)) break;
+      const control = c < " " && c !== "\t" && !(comment && c === "\r");
+      if (control || c === "\x7f") this.control(this.pos);
       this.pos++;
     }
     return this.text(start);
@@ -120,7 +121,7 @@ class Lexer {
     const lines = [this.lineText()];
     while (this.pos < this.source.length) {
       let next = this.pos + (this.source.startsWith("\r\n", this.pos) ? 2 : 1);
-      while (this.source[next] === " " || this.source[next] === "\t") next++;
+      while (this.source[next] === " " || this.source[next] === "\t" || this.source[next] === "\r") next++;
       if (!this.source.startsWith("\\\\", next)) break;
       this.pos = next + 2;
       this.line++;
@@ -204,16 +205,16 @@ class Lexer {
     let lastContent = this.pos === 0 ? 0 : this.line;
     while (this.pos < s.length) {
       const c = s[this.pos];
-      if (c === " " || c === "\t") {
-        this.pos++;
-      } else if (c === "\r" || c === "\n") {
+      if (c === "\n" || s.startsWith("\r\n", this.pos)) {
         if (!this.strict && this.line > lastContent) trivia.push(null);
-        this.pos += s.startsWith("\r\n", this.pos) ? 2 : 1;
+        this.pos += c === "\r" ? 2 : 1;
         this.line++;
+      } else if (c === " " || c === "\t" || c === "\r") {
+        this.pos++;
       } else if (c === "#" && !this.strict) {
         this.pos++;
         lastContent = this.line;
-        trivia.push({ line: this.line, text: "#" + this.lineText() });
+        trivia.push({ line: this.line, text: "#" + this.lineText(true) });
       } else {
         break;
       }
@@ -495,14 +496,14 @@ function blockLines(text, indent) {
 function trivia(items, indent) {
   const parts = [];
   for (const [i, item] of items.entries()) {
-    if (item) parts.push(indent + item.text + "\n");
+    if (item) parts.push(indent + item.text.replaceAll("\r", " ") + "\n");
     else if (items[i - 1] !== null) parts.push("\n");
   }
   return parts.join("");
 }
 
 function suffix(comment) {
-  return comment ? " " + comment : "";
+  return comment ? " " + comment.replaceAll("\r", " ") : "";
 }
 
 function hasTrivia(item) {

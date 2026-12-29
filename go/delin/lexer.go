@@ -88,8 +88,8 @@ func (l *lexer) readRune(joinCRLF bool) rune {
 	}
 	r, n := utf8.DecodeRuneInString(l.src[l.offset:])
 	l.offset += n
-	if r == '\r' || r == '\n' {
-		if joinCRLF && r == '\r' && l.peek() == '\n' {
+	if r == '\n' || (joinCRLF && r == '\r' && l.peek() == '\n') {
+		if r == '\r' {
 			l.offset++
 		}
 		l.line++
@@ -109,7 +109,12 @@ func (l *lexer) take(r rune) bool {
 }
 
 func (l *lexer) horizontal() {
-	for l.take(' ') || l.take('\t') {
+	for {
+		r := l.peek()
+		if r != ' ' && r != '\t' && (r != '\r' || strings.HasPrefix(l.src[l.offset:], "\r\n")) {
+			return
+		}
+		l.bump()
 	}
 }
 
@@ -139,7 +144,7 @@ func (l *lexer) next(lastLine int, trivia *[]TriviaItem) (token, error) {
 			l.bump()
 		case '#':
 			l.bump()
-			text, err := l.lineText()
+			text, err := l.lineText(true)
 			if err != nil {
 				return token{}, err
 			}
@@ -223,15 +228,14 @@ func (l *lexer) scan(start Span, atLineStart bool) (token, error) {
 	return t, err
 }
 
-func (l *lexer) lineText() (string, error) {
+func (l *lexer) lineText(comment bool) (string, error) {
 	start := l.offset
 	for {
-		switch l.peek() {
-		case eof, '\r', '\n':
+		if r := l.peek(); r == eof || r == '\n' || strings.HasPrefix(l.src[l.offset:], "\r\n") {
 			return l.src[start:l.offset], nil
 		}
 		pos := l.point()
-		if r := l.bump(); !isLineChar(r) {
+		if r := l.bump(); !isLineChar(r) && !(comment && r == '\r') {
 			return "", l.control(pos, r)
 		}
 	}
@@ -240,7 +244,7 @@ func (l *lexer) lineText() (string, error) {
 func (l *lexer) block() (string, error) {
 	var b strings.Builder
 	for {
-		line, err := l.lineText()
+		line, err := l.lineText(false)
 		if err != nil {
 			return "", err
 		}

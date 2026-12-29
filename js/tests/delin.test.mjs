@@ -50,13 +50,13 @@ test("only a colon confirms a Delin key path", () => {
 });
 
 test("Delin highlighting preserves raw lines, comments and malformed escapes", () => {
-  const source = '\t\\\\東京 # raw\r\n"\\u0041\\q" # note\rx: \\\\bad';
+  const source = '\t\\\\東京 # raw\r\n"\\u0041\\q" # note\rhidden\nx: \\\\bad';
   const tokens = tokenizeDelin(source);
   assert.equal(tokens.map(t => t.text).join(""), source);
   assert.deepEqual(tokens.map(t => [t.text, t.kind]), [
     ["\t", null], ["\\\\", "prefix"], ["東京 # raw", "raw"], ["\r\n", null],
     ['"', "string"], ["\\u0041", "escape"], ["\\q", "illegal"], ['"', "string"],
-    [" ", null], ["# note", "comment"], ["\r", null],
+    [" ", null], ["# note\rhidden", "comment"], ["\n", null],
     ["x", "key"], [":", "punct"], [" ", null], ["\\\\bad", "illegal"],
   ]);
 });
@@ -124,6 +124,13 @@ test("conflicts identify the offending segment and previous definition", () => {
   }
 });
 
+test("standalone CR advances one column and keeps diagnostics on the same line", () => {
+  assert.throws(() => parse("a: 1,\rb: @\r\n"), {
+    line: 1, column: 10, offset: 9,
+    message: "unexpected character '@' at 1:10\n1 | a: 1, b: @\n  |          ^",
+  });
+});
+
 test("non-conflict errors expose UTF-16 spans and an empty span at EOF", () => {
   for (const [source, reason, offset, endOffset] of [
     ["a: 😀", "unexpected character '😀'", 3, 5],
@@ -143,7 +150,7 @@ test("non-conflict errors expose UTF-16 spans and an empty span at EOF", () => {
 });
 
 test("strict JSON rejects Delin extensions and decoded duplicate keys", () => {
-  for (const src of ["", "# comment", "true: 1", "{a:1}", '{"a".b:1}', '{"a":1\r"b":2}',
+  for (const src of ["", "# comment", "true: 1", "{a:1}", '{"a".b:1}', '{"a":1\r\n"b":2}',
     "[1,]", '{"a":1,}', "\\\\raw", "false # note"]) {
     parseDocument(src);
     assert.throws(() => fromJson(src), DelinError, src);
@@ -187,7 +194,7 @@ test("inline width counts Unicode scalars and allows only one nested flat object
 });
 
 test("block separators and comments never become part of raw text", () => {
-  const source = '[\r\\\\first\r,\r"a\\nb", # note\r"x\\ny"]';
+  const source = '[\r\n\\\\first\r\n,\r"a\\nb", # note\r\n"x\\ny"]';
   const expected = '[\n  \\\\first\n  ,\n  "a\\nb", # note\n  \\\\x\n  \\\\y\n]\n';
   assert.equal(format(source), expected);
   assert.equal(format(expected), expected);

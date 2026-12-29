@@ -118,7 +118,7 @@ fn push_trivia(out: &mut String, items: &[TriviaItem], indent: usize) {
             TriviaItem::Comment(c) => {
                 spaces(out, indent);
                 out.push('#');
-                out.push_str(&c.text);
+                push_comment_text(out, &c.text);
                 out.push('\n');
                 blank = false;
             }
@@ -126,10 +126,20 @@ fn push_trivia(out: &mut String, items: &[TriviaItem], indent: usize) {
     }
 }
 
+fn push_comment_text(out: &mut String, text: &str) {
+    // A trailing CR would otherwise combine with the formatter's LF.
+    let mut parts = text.split('\r');
+    out.push_str(parts.next().unwrap_or_default());
+    for part in parts {
+        out.push(' ');
+        out.push_str(part);
+    }
+}
+
 fn push_comment(out: &mut String, comment: Option<&Comment>) {
     if let Some(c) = comment {
         out.push_str(" #");
-        out.push_str(&c.text);
+        push_comment_text(out, &c.text);
     }
 }
 

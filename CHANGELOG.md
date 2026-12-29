@@ -14,6 +14,10 @@ Implementation and editor changes are tracked in their respective component chan
 
 ## Unreleased
 
+### Breaking changes
+
+* Treat standalone CR as whitespace between tokens. Only LF and CRLF separate object members, end comments, and introduce raw block lines. A standalone CR in raw block content is an error. Convert CR-only files to LF or CRLF before parsing.
+
 ## v0.1.0 (2026-12-28)
 
 Initial formal specification:

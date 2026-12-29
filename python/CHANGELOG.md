@@ -4,6 +4,10 @@ All significant user-visible changes to the `delin` Python package will be docum
 
 ## Unreleased
 
+### Breaking changes
+
+* Treat standalone CR as whitespace between tokens. Only LF and CRLF separate object members, end comments, and introduce raw block lines. A standalone CR in raw block content is an error. Formatting replaces standalone CR in comments with a space.
+
 ### Notable changes
 
 * Remove the bundled `delin` console script and `delin.__main__` entrypoint (`python -m delin`) in favor of the standalone Rust `delin-cli` command-line tool.
