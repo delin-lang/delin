@@ -1,6 +1,6 @@
 # Delin for VS Code
 
-Syntax highlighting, live diagnostics, canonical formatting, and language configuration for **Delin** (`.dln`), supporting VS Code Desktop, VS Code Web, Cursor, Antigravity, and any Shiki-compatible renderer.
+Syntax highlighting, live diagnostics, canonical formatting, and language configuration for **Delin** (`.dln`), supporting VS Code Desktop, VS Code Web, Cursor, Antigravity, and any Shiki-compatible renderer. Targets the Delin 0.1.0 specification ([spec/delin.abnf](../../spec/delin.abnf)).
 
 ## Features
 

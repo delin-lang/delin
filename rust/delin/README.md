@@ -2,7 +2,7 @@
 
 Zero-dependency Rust parser, value pretty-printer, and RFC 8259 JSON converter for [Delin](https://delin-lang.github.io/delin/) (`.dln`), a line- and lexical-block-delimited static data notation.
 
-Requires Rust 1.85.0 or later (Edition 2024). See the [API documentation](https://docs.rs/delin) and the formal grammar in [spec/delin.abnf](../../spec/delin.abnf).
+Requires Rust 1.85.0 or later (Edition 2024). Targets the Delin 0.1.0 specification ([spec/delin.abnf](../../spec/delin.abnf)). See the [API documentation](https://docs.rs/delin).
 
 ```sh
 cargo add delin

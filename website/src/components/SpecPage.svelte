@@ -7,6 +7,7 @@
     .replace(/^; =+$/gm, "")
     .replace(/^; ?/gm, "")
     .trim()
+  const version = preamble.match(/^Version:\s*(.+)$/m)?.[1]
   const sections = banners.map((banner, index) => ({
     number: banner[1],
     title: banner[2],
@@ -32,7 +33,7 @@
 <Layout active="spec">
   <article>
     <header>
-      <div class="eyebrow">RFC 5234 ABNF · UTF-8</div>
+      <div class="eyebrow">{version ? `Delin ${version} · ` : ""}RFC 5234 ABNF · UTF-8</div>
       <h1>Specification</h1>
       <p>The Delin grammar defines how a document maps to a single JSON-equivalent value.</p>
       <div class="utilities">

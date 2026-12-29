@@ -1,6 +1,6 @@
 # delin-cli
 
-Zero-dependency command-line tool (`delin`) for validating, formatting, and converting [Delin](https://delin-lang.github.io/delin/) (`.dln`) static data files.
+Zero-dependency command-line tool (`delin`) for validating, formatting, and converting [Delin](https://delin-lang.github.io/delin/) (`.dln`) static data files. Targets the Delin 0.1.0 specification ([spec/delin.abnf](../../spec/delin.abnf)).
 
 ```sh
 cargo install delin-cli

@@ -2,7 +2,7 @@
 
 Comment-, blank-line-, and folded-path-preserving syntax tree (`Document`) and canonical idempotent formatter for [Delin](https://delin-lang.github.io/delin/) (`.dln`).
 
-Depends solely on [`delin`](../delin) with zero external runtime dependencies. Requires Rust 1.85.0 or later (Edition 2024). See the [API documentation](https://docs.rs/delin-edit) and the formal grammar in [spec/delin.abnf](../../spec/delin.abnf).
+Depends solely on [`delin`](../delin) with zero external runtime dependencies. Requires Rust 1.85.0 or later (Edition 2024). Targets the Delin 0.1.0 specification ([spec/delin.abnf](../../spec/delin.abnf)). See the [API documentation](https://docs.rs/delin-edit).
 
 ```sh
 cargo add delin delin-edit

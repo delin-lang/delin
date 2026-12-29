@@ -6,6 +6,8 @@
 
 **Delin** is a line- and lexical-block-delimited, indentation-insensitive static data notation for configs, schemas, and structured documents, with zero-dependency Rust, Go, Python, and JavaScript implementations, a cross-language conformance suite, TextMate highlighter, and live WebAssembly playground.
 
+All implementations and editor packages in this repository target the **Delin 0.1.0** specification ([spec/delin.abnf](spec/delin.abnf)). Package versions evolve independently while the specification stays on `0.1.0`.
+
 ## Why Delin
 
 Configuration and structured data formats usually force an uncomfortable tradeoff between machine safety and human readability. Delin eliminates that tradeoff with four core guarantees:
