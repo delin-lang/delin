@@ -774,8 +774,7 @@ static bool ts_lex(TSLexer *lexer, TSStateId state) {
     case 35:
       ACCEPT_TOKEN(sym_comment);
       if (lookahead > 0x08 &&
-          (lookahead < '\n' || '\f' < lookahead) &&
-          (lookahead < 0x0e || 0x1f < lookahead) &&
+          (lookahead < '\n' || 0x1f < lookahead) &&
           lookahead != 0x7f) ADVANCE(35);
       END_STATE();
     default:

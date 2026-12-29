@@ -6,7 +6,8 @@ All significant user-visible changes to the `delin` Rust library crate will be d
 
 ### Breaking changes
 
-* Treat standalone CR as whitespace between tokens. Only LF and CRLF separate object members, end comments, and introduce raw block lines. A standalone CR in raw block content is an error. Formatting replaces standalone CR in comments with a space.
+* Extract the comment-, blank-line-, and folded-path-preserving syntax tree (`Document`, `DocNode`, `DocObject`, `DocEntry`, `DocArray`, `DocElement`, `KeyPath`, `KeySegment`, `StringStyle`, `Trivia`, `TriviaItem`, `Comment`) and source formatter (`format_str`, `render_document`) into the companion `delin-edit` crate.
+* Change `delin::parse` (and `Value::from_str`) to parse directly into `Value` with zero syntax-tree or trivia allocations, and remove `parse_value`.
 
 ### Notable changes
 

@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   check:
-    name: Check delin
+    name: Check delin and delin-edit
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
@@ -36,8 +36,18 @@ jobs:
         run: |
           metadata=$(cargo metadata --manifest-path rust/Cargo.toml --no-deps --format-version 1)
           version=$(jq -er '.packages[] | select(.name == "delin") | .version' <<< "$metadata")
+          edit_version=$(jq -er '.packages[] | select(.name == "delin-edit") | .version' <<< "$metadata")
+          delin_req=$(jq -er '.packages[] | select(.name == "delin-edit") | .dependencies[] | select(.name == "delin") | .req' <<< "$metadata")
           if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "Expected delin version X.Y.Z, got $version"
+            exit 1
+          fi
+          if [[ "$edit_version" != "$version" ]]; then
+            echo "delin-edit version $edit_version does not match delin version $version"
+            exit 1
+          fi
+          if [[ "$delin_req" != "=${version}" ]]; then
+            echo "Expected delin-edit to require delin =$version, got $delin_req"
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -52,8 +62,9 @@ jobs:
           fi
           git fetch origin main
           git merge-base --is-ancestor HEAD origin/main
-      - run: cargo test --manifest-path rust/Cargo.toml --package delin --all-features
-      - run: cargo publish --manifest-path rust/Cargo.toml --package delin --locked --dry-run
+      - run: cargo test --manifest-path rust/Cargo.toml -p delin -p delin-edit
+      - run: cargo test --manifest-path rust/Cargo.toml -p delin -p delin-edit --all-features
+      - run: cargo publish --manifest-path rust/Cargo.toml -p delin -p delin-edit --locked --dry-run
 
   publish:
     name: Publish to crates.io
@@ -73,7 +84,7 @@ jobs:
         run: rustup toolchain install stable --profile minimal --no-self-update
       - id: auth
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
-      - name: Publish delin
+      - name: Publish delin and delin-edit
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        run: cargo publish --manifest-path rust/Cargo.toml --package delin --locked
+        run: cargo publish --manifest-path rust/Cargo.toml -p delin -p delin-edit --locked

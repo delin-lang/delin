@@ -58,11 +58,7 @@ func FromJSON(data []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	d, err := DocumentFromValue(v)
-	if err != nil {
-		return nil, err
-	}
-	return d.Format(), nil
+	return renderValue(v), nil
 }
 
 func (l *lexer) jsonSpace() {

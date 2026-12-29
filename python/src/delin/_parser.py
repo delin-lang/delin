@@ -15,21 +15,14 @@ from ._model import (
     MAX_DEPTH,
     MAX_INT,
     MIN_INT,
-    Comment,
     DelinDecodeError,
-    Document,
-    Item,
-    Node,
-    StringStyle,
-    Trivia,
 )
 
 _NUMBER = re.compile(r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
 _NUMBER_TEXT = re.compile(r"[A-Za-z0-9_$.+-]+")
 _STRING_SPECIAL = re.compile(r'["\\\x00-\x1f\ud800-\udfff]')
-_COMMENT_END = re.compile(r"\r?\n|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ud800-\udfff]")
-_BLOCK_END = re.compile(r"[\x00-\x08\x0a-\x1f\x7f\ud800-\udfff]")
-_CONTINUATION = re.compile(r"\r?\n[ \t\r]*\\\\")
+_LINE_END = re.compile(r"[\x00-\x08\x0a-\x1f\x7f\ud800-\udfff]")
+_CONTINUATION = re.compile(r"(?:\r\n?|\n)[ \t]*\\\\")
 _ESCAPES = {'"': '"', "\\": "\\", "/": "/", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t"}
 _LITERALS = {"true": True, "false": False, "null": None}
 
@@ -61,20 +54,20 @@ class _Lexer:
             self._error("UnexpectedChar", f"unexpected character {char!r}", self.pos)
         self._error("ControlChar", f"unescaped control character U+{ord(char):04X}", self.pos)
 
-    def _line_text(self, end: re.Pattern[str]) -> str:
+    def _line_text(self) -> str:
         start = self.pos
-        match = end.search(self.source, start)
+        match = _LINE_END.search(self.source, start)
         self.pos = match.start() if match else len(self.source)
-        if match and not LINE_BREAK.match(self.source, self.pos):
+        if match and match[0] not in "\r\n":
             self._invalid_char()
         return self.source[start : self.pos]
 
     def _block(self) -> str:
-        lines = [self._line_text(_BLOCK_END)]
+        lines = [self._line_text()]
         while match := _CONTINUATION.match(self.source, self.pos):
             self.line += 1
             self.pos = match.end()
-            lines.append(self._line_text(_BLOCK_END))
+            lines.append(self._line_text())
         return "\n".join(lines)
 
     def _invalid_escape(self, start: int) -> NoReturn:
@@ -147,22 +140,20 @@ class _Lexer:
                 return integer
         self._error("NumberOutOfRange", "number out of range", start)
 
-    def next(self, trivia: Trivia) -> _Token:
+    def next(self) -> _Token:
         source = self.source
         last_content = self.line if self.pos else 0
         while self.pos < len(source):
             char = source[self.pos]
-            if match := LINE_BREAK.match(source, self.pos):
-                if self.line > last_content and not self.strict:
-                    trivia.append(None)
+            if char in " \t":
+                self.pos += 1
+            elif match := LINE_BREAK.match(source, self.pos):
                 self.pos = match.end()
                 self.line += 1
-            elif char in " \t\r":
-                self.pos += 1
             elif char == "#" and not self.strict:
                 self.pos += 1
                 last_content = self.line
-                trivia.append(Comment(self._line_text(_COMMENT_END), self.line))
+                self._line_text()
             else:
                 break
         else:
@@ -201,66 +192,50 @@ class _Definition:
 class Parser:
     def __init__(self, source: str, *, strict: bool = False) -> None:
         self.lexer = _Lexer(source, strict)
-        self.trivia: Trivia = []
-        self.token = self.lexer.next(self.trivia)
+        self.token = self.lexer.next()
         self.end_line = 0
 
     def _take(self) -> _Token:
         token = self.token
         self.end_line = self.lexer.line
-        self.token = self.lexer.next(self.trivia)
+        self.token = self.lexer.next()
         return token
-
-    def _trivia(self) -> Trivia:
-        items, self.trivia = self.trivia, []
-        return items
-
-    def _comment(self, line: int) -> Comment | None:
-        if self.trivia and self.trivia[0] is not None and self.trivia[0].line == line:
-            return self.trivia.pop(0)
-        return None
 
     def _fail(self, token: _Token, msg: str, kind: str = "Syntax") -> NoReturn:
         if token.kind == "eof":
             kind, msg = "UnexpectedEof", "unexpected end of input"
         raise DelinDecodeError(msg, self.lexer.source, token.start, kind, token.end)
 
-    def parse(self) -> Document:
-        leading = self._trivia()
+    def parse(self) -> Any:
         if not self.lexer.strict and self.token.kind == "eof":
-            return Document(Node({}), True, trailing_trivia=leading)
+            return {}
 
         first = self._take()
         if not self.lexer.strict and first.kind in ("bare", "quoted"):
             if self.token.kind == ":" or (self.token.kind == "." and first.end == self.token.start):
-                root = self._object(1, (leading, first))
-                return Document(root, True, trailing_trivia=self.trivia)
+                return self._object(1, first)
             if first.kind == "bare" and first.value not in _LITERALS:
                 self._fail(self.token, "expected '.' or ':' after key")
 
         root = self._value(first, 0)
         if self.token.kind != "eof":
             self._fail(self.token, "expected end of document")
-        return Document(root, False, leading, self._comment(self.end_line), self.trivia)
+        return root
 
-    def _value(self, token: _Token, depth: int) -> Node:
+    def _value(self, token: _Token, depth: int) -> Any:
         if token.kind in ("{", "["):
             if depth >= MAX_DEPTH:
                 self._fail(token, DEPTH_ERROR, "DepthLimitExceeded")
-            node = self._object(depth + 1) if token.kind == "{" else self._array(depth + 1)
-            node.trailing_trivia = self._trivia()
+            value = self._object(depth + 1) if token.kind == "{" else self._array(depth + 1)
             self._take()
-            return node
+            return value
         if token.kind == "bare" and token.value in _LITERALS:
-            return Node(_LITERALS[token.value])
-        if token.kind in ("number", "quoted"):
-            return Node(token.value)
-        if token.kind == "block":
-            return Node(token.value, StringStyle.BLOCK)
+            return _LITERALS[token.value]
+        if token.kind in ("number", "quoted", "block"):
+            return token.value
         self._fail(token, "expected a value")
 
-    def _separator(self, closing: str) -> Comment | None:
-        line = self.end_line
+    def _separator(self, closing: str) -> None:
         if self.token.kind == ",":
             self._take()
             if self.lexer.strict and self.token.kind == closing:
@@ -268,19 +243,15 @@ class Parser:
         elif self.token.kind != closing:
             if closing == "]":
                 self._fail(self.token, "expected ',' or ']' after array element")
-            if self.lexer.strict or self.token.line == line:
+            if self.lexer.strict or self.token.line == self.end_line:
                 self._fail(self.token, "expected ',' or a line break between members")
-        return self._comment(line)
 
-    def _array(self, depth: int) -> Node:
-        node = Node([])
+    def _array(self, depth: int) -> list[Any]:
+        values = []
         while self.token.kind != "]":
-            leading = self._trivia()
-            value = self._value(self._take(), depth)
-            comment = self._separator("]")
-            node.items.append(Item(value, leading_trivia=leading, trailing_comment=comment))
-            node.value.append(value.value)
-        return node
+            values.append(self._value(self._take(), depth))
+            self._separator("]")
+        return values
 
     def _path(self, key: _Token, depth: int) -> list[_Token]:
         segments = []
@@ -303,24 +274,17 @@ class Parser:
         self._take()
         return segments
 
-    def _object(self, depth: int, first: tuple[Trivia, _Token] | None = None) -> Node:
+    def _object(self, depth: int, first: _Token | None = None) -> dict[str, Any]:
         closing = "eof" if first else "}"
-        node = Node({})
+        obj: dict[str, Any] = {}
         scope: dict[str, _Definition] = {}
         while first or self.token.kind != closing:
-            if first:
-                leading, key = first
-                first = None
-            else:
-                leading, key = self._trivia(), self._take()
-            segments = self._path(key, depth)
-            post_colon = self._trivia()
+            segments = self._path(first or self._take(), depth)
+            first = None
             value = self._value(self._take(), depth + len(segments) - 1)
-            self._insert(scope, node.value, segments, value.value)
-            comment = self._separator(closing)
-            path = tuple(segment.value for segment in segments)
-            node.items.append(Item(value, path, leading, post_colon, comment))
-        return node
+            self._insert(scope, obj, segments, value)
+            self._separator(closing)
+        return obj
 
     def _insert(
         self,

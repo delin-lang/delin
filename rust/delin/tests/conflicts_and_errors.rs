@@ -1,17 +1,8 @@
-use delin::{Error, ErrorKind, Position, Span, from_json, parse, parse_value};
+use delin::{Error, ErrorKind, Position, Span, from_json, parse};
 
 #[test]
 fn error_is_pointer_sized() {
     assert_eq!(size_of::<Error>(), size_of::<usize>());
-}
-
-#[test]
-fn standalone_cr_advances_one_column_in_delin_and_json() {
-    let source = "[1,\r@]\r\n";
-    for err in [parse(source).unwrap_err(), from_json(source).unwrap_err()] {
-        assert_eq!(err.span().unwrap().start, Position::new(4, 1, 5));
-        assert!(err.to_string().ends_with(" at 1:5\n1 | [1, @]\n  |     ^"));
-    }
 }
 
 #[test]
@@ -87,7 +78,7 @@ fn conflicts_point_to_both_colliding_segments() {
 #[test]
 fn explicit_object_has_its_own_folding_scope() {
     assert_eq!(
-        parse_value(r#"server: { http.port: 80, http.host: "x" }"#).unwrap(),
+        parse(r#"server: { http.port: 80, http.host: "x" }"#).unwrap(),
         from_json(r#"{"server":{"http":{"port":80,"host":"x"}}}"#).unwrap()
     );
 }

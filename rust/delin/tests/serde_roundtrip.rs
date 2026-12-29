@@ -50,7 +50,7 @@ query:
     ));
     assert_eq!(delin::from_str::<Config>(&text).unwrap(), config);
     let value = delin::to_value(&config).unwrap();
-    assert_eq!(delin::parse_value(&text).unwrap(), value);
+    assert_eq!(delin::parse(&text).unwrap(), value);
     assert_eq!(delin::from_value::<Config>(value).unwrap(), config);
 
     assert!(delin::from_str::<[u8; 2]>("[1, 2, 3]").is_err());

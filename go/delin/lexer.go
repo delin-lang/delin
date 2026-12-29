@@ -88,8 +88,8 @@ func (l *lexer) readRune(joinCRLF bool) rune {
 	}
 	r, n := utf8.DecodeRuneInString(l.src[l.offset:])
 	l.offset += n
-	if r == '\n' || (joinCRLF && r == '\r' && l.peek() == '\n') {
-		if r == '\r' {
+	if r == '\r' || r == '\n' {
+		if joinCRLF && r == '\r' && l.peek() == '\n' {
 			l.offset++
 		}
 		l.line++
@@ -109,12 +109,7 @@ func (l *lexer) take(r rune) bool {
 }
 
 func (l *lexer) horizontal() {
-	for {
-		r := l.peek()
-		if r != ' ' && r != '\t' && (r != '\r' || strings.HasPrefix(l.src[l.offset:], "\r\n")) {
-			return
-		}
-		l.bump()
+	for l.take(' ') || l.take('\t') {
 	}
 }
 
@@ -131,26 +126,19 @@ func (l *lexer) control(start Span, r rune) *Error {
 	return newError(ErrControlChar, fmt.Sprintf("unescaped control character U+%04X", r)).at(l.src, l.span(start))
 }
 
-// Accumulate trivia across colons and commas until the parser knows its owner.
-func (l *lexer) next(lastLine int, trivia *[]TriviaItem) (token, error) {
+func (l *lexer) next(lastLine int) (token, error) {
 	for {
 		l.horizontal()
 		start := l.point()
 		switch l.peek() {
 		case '\r', '\n':
-			if start.Line > lastLine {
-				*trivia = append(*trivia, TriviaItem{Kind: TriviaBlankLine})
-			}
 			l.bump()
 		case '#':
 			l.bump()
-			text, err := l.lineText(true)
-			if err != nil {
+			if _, err := l.lineText(); err != nil {
 				return token{}, err
 			}
 			lastLine = l.line
-			c := Comment{Text: text, Span: l.span(start)}
-			*trivia = append(*trivia, TriviaItem{Kind: TriviaComment, Comment: c})
 		default:
 			return l.scan(start, start.Line > lastLine)
 		}
@@ -228,14 +216,15 @@ func (l *lexer) scan(start Span, atLineStart bool) (token, error) {
 	return t, err
 }
 
-func (l *lexer) lineText(comment bool) (string, error) {
+func (l *lexer) lineText() (string, error) {
 	start := l.offset
 	for {
-		if r := l.peek(); r == eof || r == '\n' || strings.HasPrefix(l.src[l.offset:], "\r\n") {
+		switch l.peek() {
+		case eof, '\r', '\n':
 			return l.src[start:l.offset], nil
 		}
 		pos := l.point()
-		if r := l.bump(); !isLineChar(r) && !(comment && r == '\r') {
+		if r := l.bump(); !isLineChar(r) {
 			return "", l.control(pos, r)
 		}
 	}
@@ -244,7 +233,7 @@ func (l *lexer) lineText(comment bool) (string, error) {
 func (l *lexer) block() (string, error) {
 	var b strings.Builder
 	for {
-		line, err := l.lineText(false)
+		line, err := l.lineText()
 		if err != nil {
 			return "", err
 		}

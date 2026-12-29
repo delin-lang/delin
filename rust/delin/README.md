@@ -1,8 +1,8 @@
 # delin
 
-Zero-dependency Rust parser, canonical formatter, and RFC 8259 JSON converter for [Delin](https://delin-lang.github.io/delin/) (`.dln`), a line- and lexical-block-delimited static data notation.
+Zero-dependency Rust parser, value pretty-printer, and RFC 8259 JSON converter for [Delin](https://delin-lang.github.io/delin/) (`.dln`), a line- and lexical-block-delimited static data notation.
 
-Requires Rust 1.85.0 or later (Edition 2024). See the [API documentation](https://docs.rs/delin) and the formal grammar in [spec/delin.abnf](../../spec/delin.abnf).
+Requires Rust 1.85.0 or later (Edition 2024). Targets the Delin 0.1.0 specification ([spec/delin.abnf](../../spec/delin.abnf)). See the [API documentation](https://docs.rs/delin).
 
 ```sh
 cargo add delin
@@ -14,29 +14,30 @@ Enable the optional `serde` feature to serialize and deserialize Rust types dire
 cargo add delin --features serde
 ```
 
-## Parse and format Delin
+For comment-, blank-line-, and folded-path-preserving syntax trees (`Document`) and canonical source formatting (`format_str`), use the companion [`delin-edit`](../delin-edit) crate.
+
+## Parse and render Delin values
 
 ```rust
 let source = "# Local service\nserver.port:8080\nserver.tls:false\n";
 
-// Preserve comments, blank lines, folded paths, and string styles.
-let doc = delin::parse(source).unwrap();
-assert_eq!(
-    delin::format_str(source).unwrap(),
-    "# Local service\nserver.port: 8080\nserver.tls: false\n",
-);
-
-// Inspect the semantic JSON-equivalent Value tree.
-let value = delin::parse_value(source).unwrap();
+// Parse directly into the semantic JSON-equivalent Value tree.
+let value = delin::parse(source).unwrap();
 assert_eq!(
     delin::to_json(&value),
     r#"{"server":{"port":8080,"tls":false}}"#,
 );
+
+// Pretty-print a Value back into idiomatic .dln text.
+assert_eq!(
+    delin::render_value(&value),
+    "server: { port: 8080, tls: false }\n",
+);
 ```
 
-`parse(input)` returns a `Document` CST preserving comments, intentional blank lines (collapsing consecutive blank lines to one), root brace choice, folded `KeyPath`s, and `\\` block string styles. Formatting any valid document twice is byte-for-byte idempotent.
+`parse(input)` returns a `Value` directly with insertion-ordered `Object`s, `Array`s, signed 128-bit `Number::Int(i128)` integers, finite `Number::Float(Decimal)` floats, strings, booleans, and `null`.
 
-`parse_value(input)` returns a `Value` with insertion-ordered `Object`s, `Array`s, signed 128-bit `Number::Int(i128)` integers, finite `Number::Float(Decimal)` floats, strings, booleans, and `null`.
+`render_value(&value)` formats any semantic `Value` directly into canonical `.dln` text without allocating an intermediate syntax tree.
 
 ## Convert JSON
 

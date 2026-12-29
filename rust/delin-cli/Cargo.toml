@@ -19,6 +19,7 @@ doc = false
 
 [dependencies]
 delin = { workspace = true }
+delin-edit = { workspace = true }
 
 [lints]
 workspace = true

@@ -3,6 +3,7 @@
 
   const resources = [
     ["Rust Library", "crates.io · delin", "https://crates.io/crates/delin"],
+    ["Rust Formatter", "crates.io · delin-edit", "https://crates.io/crates/delin-edit"],
     ["Command-Line Tool", "crates.io · delin-cli", "https://crates.io/crates/delin-cli"],
     ["Python", "PyPI · delin", "https://pypi.org/project/delin/"],
     ["JavaScript / TypeScript", "npm · @delin-lang/delin", "https://www.npmjs.com/package/@delin-lang/delin"],

@@ -11,7 +11,7 @@ use crate::value::{Decimal, Number};
 
 /// Lexical token kinds produced by [`Lexer`].
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum TokenKind<'a> {
+pub enum TokenKind<'a> {
     /// `{`
     LBrace,
     /// `}`
@@ -36,7 +36,7 @@ pub(crate) enum TokenKind<'a> {
     Number(Number),
     /// `#` line comment text (excluding the leading `#` and trailing line break).
     Comment(&'a str),
-    /// Single line break (`\n` or `\r\n`).
+    /// Single line break (`\n`, `\r\n`, or standalone `\r`).
     Newline,
     /// End of input.
     Eof,
@@ -44,14 +44,14 @@ pub(crate) enum TokenKind<'a> {
 
 /// A lexical token paired with its half-open [`Span`].
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Token<'a> {
-    pub(crate) kind: TokenKind<'a>,
-    pub(crate) span: Span,
+pub struct Token<'a> {
+    pub kind: TokenKind<'a>,
+    pub span: Span,
 }
 
 /// Streaming single-pass `O(N)` lexer over a UTF-8 `.dln` source slice.
 #[derive(Debug, Clone)]
-pub(crate) struct Lexer<'a> {
+pub struct Lexer<'a> {
     source: &'a str,
     pos: Position,
     at_line_start: bool,
@@ -59,7 +59,7 @@ pub(crate) struct Lexer<'a> {
 
 impl<'a> Lexer<'a> {
     /// Creates a new [`Lexer`] positioned at `BOF` (`line: 1, column: 1, offset: 0`).
-    pub(crate) fn new(source: &'a str) -> Self {
+    pub fn new(source: &'a str) -> Self {
         Self {
             source,
             pos: Position::start(),
@@ -68,7 +68,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Scans and returns the next [`Token`], returning [`TokenKind::Eof`] once exhausted.
-    pub(crate) fn next_token(&mut self) -> Result<Token<'a>> {
+    pub fn next_token(&mut self) -> Result<Token<'a>> {
         self.skip_hws();
         let start = self.pos;
         let Some(ch) = self.bump() else {
@@ -78,8 +78,10 @@ impl<'a> Lexer<'a> {
             });
         };
         let kind = match ch {
-            '\n' => TokenKind::Newline,
-            '\r' if self.eat('\n') => TokenKind::Newline,
+            '\n' | '\r' => {
+                self.finish_newline(ch);
+                TokenKind::Newline
+            }
             '{' => TokenKind::LBrace,
             '}' => TokenKind::RBrace,
             '[' => TokenKind::LBracket,
@@ -87,7 +89,7 @@ impl<'a> Lexer<'a> {
             ':' => TokenKind::Colon,
             ',' => TokenKind::Comma,
             '.' if !matches!(self.peek(), Some('0'..='9')) => TokenKind::Dot,
-            '#' => TokenKind::Comment(self.line_text(true)?),
+            '#' => TokenKind::Comment(self.line_text()?),
             'a'..='z' | 'A'..='Z' | '_' | '$' => {
                 while self.peek().is_some_and(is_key_char) {
                     self.bump();
@@ -126,7 +128,7 @@ impl<'a> Lexer<'a> {
     fn bump(&mut self) -> Option<char> {
         let ch = self.peek()?;
         self.pos.offset += ch.len_utf8();
-        if ch == '\n' {
+        if matches!(ch, '\r' | '\n') {
             self.pos.line += 1;
             self.pos.column = 1;
         } else {
@@ -144,20 +146,26 @@ impl<'a> Lexer<'a> {
     }
 
     fn skip_hws(&mut self) {
-        while matches!(self.peek(), Some(' ' | '\t' | '\r')) && !self.rest().starts_with("\r\n") {
+        while matches!(self.peek(), Some(' ' | '\t')) {
             self.bump();
         }
     }
 
-    fn line_text(&mut self, comment: bool) -> Result<&'a str> {
+    fn finish_newline(&mut self, first: char) {
+        if first == '\r' && self.rest().starts_with('\n') {
+            self.pos.offset += 1;
+        }
+    }
+
+    fn line_text(&mut self) -> Result<&'a str> {
         let start = self.pos.offset;
         while let Some(ch) = self.peek() {
-            if ch == '\n' || self.rest().starts_with("\r\n") {
+            if matches!(ch, '\r' | '\n') {
                 break;
             }
             let pos = self.pos;
             self.bump();
-            if ch.is_ascii_control() && ch != '\t' && !(comment && ch == '\r') {
+            if ch.is_ascii_control() && ch != '\t' {
                 return Err(self.error(ErrorKind::ControlChar(ch), pos));
             }
         }
@@ -165,19 +173,19 @@ impl<'a> Lexer<'a> {
     }
 
     fn block_string(&mut self) -> Result<String> {
-        let mut text = self.line_text(false)?.to_owned();
-        while self.peek().is_some() {
+        let mut text = self.line_text()?.to_owned();
+        while let Some(ch) = self.peek() {
             // Commit the line break and indentation only for a continuation.
             let mut next = self.clone();
-            next.eat('\r');
             next.bump();
+            next.finish_newline(ch);
             next.skip_hws();
             if !next.eat('\\') || !next.eat('\\') {
                 break;
             }
             self.pos = next.pos;
             text.push('\n');
-            text.push_str(self.line_text(false)?);
+            text.push_str(self.line_text()?);
         }
         Ok(text)
     }

@@ -6,7 +6,7 @@ All significant user-visible changes to the `delin` Python package will be docum
 
 ### Breaking changes
 
-* Treat standalone CR as whitespace between tokens. Only LF and CRLF separate object members, end comments, and introduce raw block lines. A standalone CR in raw block content is an error. Formatting replaces standalone CR in comments with a space.
+* Remove `Document`, `parse_document`, `format_str`, and `format_json` in favor of the pure data library API (`loads`, `load`, `dumps`, `dump`, `from_json`, `to_json`).
 
 ### Notable changes
 

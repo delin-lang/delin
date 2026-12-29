@@ -108,6 +108,6 @@ module.exports = grammar({
 
     null: $ => 'null',
 
-    comment: $ => token(seq('#', /[^\x00-\x08\x0A-\x0C\x0E-\x1F\x7F]*/)),
+    comment: $ => token(seq('#', /[^\x00-\x08\x0A-\x1F\x7F]*/)),
   },
 });

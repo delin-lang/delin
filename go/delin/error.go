@@ -15,8 +15,9 @@ const MaxDepth = 128
 // Span describes a half-open source range [Offset, End) in UTF-8 bytes
 // together with the 1-based start line and Unicode scalar (rune) column.
 //
-// LF and CRLF each advance one line. A standalone CR counts as one column.
-// A zero Span (Line == 0) indicates that no source location is attached.
+// Line numbers increment on LF (\n), CRLF (\r\n as a single line break), and
+// standalone CR (\r). A zero Span (Line == 0) indicates that no source
+// location is attached.
 type Span struct {
 	// Offset is the 0-based inclusive start UTF-8 byte offset.
 	Offset int
@@ -57,7 +58,7 @@ func (s Span) String() string {
 	return strconv.Itoa(s.Line) + ":" + strconv.Itoa(s.Column)
 }
 
-// ErrorKind categorizes errors raised during parsing, formatting, JSON
+// ErrorKind categorizes errors raised during parsing, JSON
 // conversion, or Go value marshaling/unmarshaling.
 //
 // ErrorKind implements error so callers can match categories either by
@@ -111,7 +112,7 @@ func (k ErrorKind) Error() string {
 	return string(k)
 }
 
-// Error is a structured diagnostic error returned by Delin parsing, formatting,
+// Error is a structured diagnostic error returned by Delin parsing,
 // JSON conversion, and marshaling/unmarshaling operations.
 //
 // When created from source text, Error extracts single-line caret snippets at
@@ -181,17 +182,14 @@ func (e *Error) at(src string, span Span) *Error {
 }
 
 func snippet(src string, span Span) string {
-	start := strings.LastIndexByte(src[:span.Offset], '\n') + 1
+	start := strings.LastIndexAny(src[:span.Offset], "\r\n") + 1
 	end := len(src)
-	if n := strings.IndexByte(src[span.Offset:], '\n'); n >= 0 {
+	if n := strings.IndexAny(src[span.Offset:], "\r\n"); n >= 0 {
 		end = span.Offset + n
-		if n > 0 && src[end-1] == '\r' {
-			end--
-		}
 	}
 	var b strings.Builder
 	line := strconv.Itoa(span.Line)
-	fmt.Fprintf(&b, " at %s\n%s | %s\n%s | ", span, line, strings.ReplaceAll(src[start:end], "\r", " "), strings.Repeat(" ", len(line)))
+	fmt.Fprintf(&b, " at %s\n%s | %s\n%s | ", span, line, src[start:end], strings.Repeat(" ", len(line)))
 	for _, c := range src[start:span.Offset] {
 		if c == '\t' {
 			b.WriteByte('\t')

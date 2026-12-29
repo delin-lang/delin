@@ -52,4 +52,4 @@ jobs:
         env:
           PYTHONPATH: python/src
         run: |
-          node conformance/runner.mjs --decoder "python3 python/tests/_conformance.py to-json" --formatter "python3 python/tests/_conformance.py fmt" --from-json "python3 python/tests/_conformance.py from-json"
+          node conformance/runner.mjs --decoder "python3 python/tests/_conformance.py to-json" --from-json "python3 python/tests/_conformance.py from-json"

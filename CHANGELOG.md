@@ -5,6 +5,7 @@ All significant changes to the Delin formal specification ([spec/delin.abnf](spe
 Implementation and editor changes are tracked in their respective component changelogs:
 
 * Rust library (`delin`): [rust/delin/CHANGELOG.md](rust/delin/CHANGELOG.md)
+* Rust syntax-tree formatter library (`delin-edit`): [rust/delin-edit/CHANGELOG.md](rust/delin-edit/CHANGELOG.md)
 * Rust command-line tool (`delin-cli`): [rust/delin-cli/CHANGELOG.md](rust/delin-cli/CHANGELOG.md)
 * Go module (`github.com/delin-lang/delin/go`): [go/CHANGELOG.md](go/CHANGELOG.md)
 * Python package (`delin`): [python/CHANGELOG.md](python/CHANGELOG.md)
@@ -13,10 +14,6 @@ Implementation and editor changes are tracked in their respective component chan
 * Tree-sitter grammar (`tree-sitter-delin`): [editors/tree-sitter/CHANGELOG.md](editors/tree-sitter/CHANGELOG.md)
 
 ## Unreleased
-
-### Breaking changes
-
-* Treat standalone CR as whitespace between tokens. Only LF and CRLF separate object members, end comments, and introduce raw block lines. A standalone CR in raw block content is an error. Convert CR-only files to LF or CRLF before parsing.
 
 ## v0.1.0 (2026-12-28)
 

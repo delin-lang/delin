@@ -1,10 +1,10 @@
 # Delin for VS Code
 
-Syntax highlighting, live diagnostics, canonical formatting, and language configuration for **Delin** (`.dln`), supporting VS Code Desktop, VS Code Web, Cursor, Antigravity, and any Shiki-compatible renderer.
+Syntax highlighting, live diagnostics, canonical formatting, and language configuration for **Delin** (`.dln`), supporting VS Code Desktop, VS Code Web, Cursor, Antigravity, and any Shiki-compatible renderer. Targets the Delin 0.1.0 specification ([spec/delin.abnf](../../spec/delin.abnf)).
 
 ## Features
 
-- **Live diagnostics**: Validates open `.dln` documents with the zero-dependency Delin parser on open, edit (debounced 150ms per document), and save, reporting syntax, escape, number-range, nesting-depth, duplicate-key, path-conflict, and reopened-object errors with UTF-16 spans and related previous-definition locations.
+- **Live diagnostics**: Validates open `.dln` documents with the zero-dependency `delin-wasm` WebAssembly module on open, edit (debounced 150ms per document), and save, reporting syntax, escape, number-range, nesting-depth, duplicate-key, path-conflict, and reopened-object errors with UTF-16 spans and related previous-definition locations.
 - **Document formatting**: Formats valid `.dln` documents canonically while preserving `#` comments, intentional blank lines, folded key paths, `\\` block strings, and the document's LF/CRLF line endings without modifying invalid files.
 - **Key paths and dotted folding**: Distinguishes bare keys, `$`-prefixed meta keys (`$schema`, `$defs`, `$ref`), quoted keys (`"http.status"`), and unquoted path-folding dots (`server.http`).
 - **Zig-style `\\` raw block strings**: Highlights leading `\\` markers and raw content greedily to end of line without escape processing or `#` comment interference, while flagging illegal mid-line `\\`.
@@ -39,9 +39,8 @@ const highlighter = await createHighlighter({
 
 ## Development and Verification
 
-Regenerate the self-contained CommonJS entrypoint [extension.js](extension.js) after editing [src/extension.js](src/extension.js) or the JavaScript parser, then run the zero-dependency Node test suite from `editors/vscode`:
+Build the `delin-wasm` WebAssembly module from the repository root (`cargo build --manifest-path rust/Cargo.toml -p delin-wasm --target wasm32-unknown-unknown --release`), copy `rust/target/wasm32-unknown-unknown/release/delin_wasm.wasm` to `editors/vscode/delin_wasm.wasm` when packaging or sideloading the extension, and run the zero-dependency Node test suite from `editors/vscode`:
 
 ```sh
-node scripts/bundle.mjs
 node --test tests/*.test.mjs
 ```

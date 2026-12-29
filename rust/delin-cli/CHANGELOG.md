@@ -4,10 +4,6 @@ All significant user-visible changes to the `delin-cli` command-line tool crate 
 
 ## Unreleased
 
-### Breaking changes
-
-* Count only LF and CRLF as line breaks in input and diagnostics. Convert CR-only files before using `delin`.
-
 ### Notable changes
 
 * Decouple `delin-cli` versioning and crates.io releases (`delin-cli-v*.*.*`) from the `delin` library crate.

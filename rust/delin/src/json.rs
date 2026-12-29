@@ -54,7 +54,10 @@ impl Parser<'_> {
     fn bump(&mut self) -> Option<char> {
         let c = self.peek()?;
         self.pos.offset += c.len_utf8();
-        if c == '\n' {
+        if matches!(c, '\r' | '\n') {
+            if c == '\r' && self.peek() == Some('\n') {
+                self.pos.offset += 1;
+            }
             self.pos.line += 1;
             self.pos.column = 1;
         } else {

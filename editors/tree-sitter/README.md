@@ -1,6 +1,6 @@
 # tree-sitter-delin
 
-Tree-sitter ABI 15 grammar, stateless C external scanner, and editor queries (`source.delin`) for **Delin** (`.dln`), aligned with [the formal ABNF specification](../../spec/delin.abnf).
+Tree-sitter ABI 15 grammar, stateless C external scanner, and editor queries (`source.delin`) for **Delin** (`.dln`), targeting the Delin 0.1.0 specification ([spec/delin.abnf](../../spec/delin.abnf)).
 
 ## Capabilities
 

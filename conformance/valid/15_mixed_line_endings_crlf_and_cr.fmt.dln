@@ -1,7 +1,0 @@
-a: 1
-# note hidden: 4
-b:
-  \\one
-  \\two
-  \\three
-c: 3 # end of file

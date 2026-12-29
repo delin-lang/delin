@@ -1,27 +1,24 @@
 use delin::{
-    Decimal, ErrorKind, Number, Object, Value, format_str, from_json, parse, parse_value,
-    render_value, to_json_pretty,
+    Decimal, ErrorKind, Number, Object, Value, from_json, parse, render_value, to_json_pretty,
 };
 
 fn assert_json(source: &str, expected: Value) {
-    assert_eq!(parse(source).unwrap().into_value(), expected, "{source}");
+    assert_eq!(parse(source).unwrap(), expected, "{source}");
     assert_eq!(from_json(source).unwrap(), expected, "{source}");
 }
 
 #[test]
-fn json_documents_accept_all_whitespace_and_decode_surrogate_pairs() {
+fn json_documents_accept_all_line_endings_and_decode_surrogate_pairs() {
     let compact = r#"{"":"\uD83D\uDE00","200":[true,null]}"#;
     let expected = from_json(r#"{"":"😀","200":[true,null]}"#).unwrap();
     let pretty = to_json_pretty(&expected);
     for input in [compact, &pretty] {
         assert_json(input, expected.clone());
-        let formatted = format_str(input).unwrap();
-        assert_eq!(formatted, "{ \"\": \"😀\", \"200\": [true, null] }\n");
-        assert_eq!(parse_value(&formatted).unwrap(), expected);
     }
-    for whitespace in ["\r", "\r\n", "\n"] {
+    assert_eq!(parse(&render_value(&expected)), Ok(expected));
+    for newline in ["\r", "\r\n", "\n"] {
         assert_json(
-            &format!("{{\"a\"{whitespace}:{whitespace}1}}"),
+            &format!("{{\"a\"{newline}:{newline}1}}"),
             from_json(r#"{"a":1}"#).unwrap(),
         );
     }
@@ -42,9 +39,9 @@ fn root_scalars_and_implicit_empty_objects() {
     ] {
         assert_json(input, expected);
     }
-    assert_eq!(parse_value(r"\\raw").unwrap(), Value::from("raw"));
+    assert_eq!(parse(r"\\raw").unwrap(), Value::from("raw"));
     for input in ["", "# empty\n# still empty"] {
-        assert_eq!(parse_value(input).unwrap(), Value::Object(Object::new()));
+        assert_eq!(parse(input).unwrap(), Value::Object(Object::new()));
     }
 }
 
@@ -53,7 +50,7 @@ fn numeric_limits_and_float_identity() {
     assert_json("-0", Value::Number(Number::Int(0)));
     let float = Value::Number(Number::Float(Decimal::new(100.0).unwrap()));
     assert_json("1e2", float.clone());
-    assert_eq!(parse_value(&render_value(&float)).unwrap(), float);
+    assert_eq!(parse(&render_value(&float)).unwrap(), float);
     for n in [i64::MIN as i128, u64::MAX as i128, i128::MIN, i128::MAX] {
         assert_json(&n.to_string(), Value::Number(Number::Int(n)));
     }
@@ -78,10 +75,7 @@ fn depth_counts_containers_including_the_implicit_root() {
     for (open, close) in [("[", "]"), (r#"{"a":"#, "}")] {
         let nested = |depth| format!("{}0{}", open.repeat(depth), close.repeat(depth));
         let limit = nested(128);
-        assert_eq!(
-            parse(&limit).unwrap().into_value(),
-            from_json(&limit).unwrap()
-        );
+        assert_eq!(parse(&limit).unwrap(), from_json(&limit).unwrap());
         let too_deep = nested(129);
         assert_eq!(
             parse(&too_deep).unwrap_err().kind(),

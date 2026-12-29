@@ -77,7 +77,7 @@ function checkCommentScaling() {
 const valid = fixtures(validDir);
 const invalid = fixtures(invalidDir, excluded);
 assert.equal(valid.length, 24);
-assert.equal(invalid.length, 23);
+assert.equal(invalid.length, 19);
 checkParses(valid, true);
 checkParses(invalid, false);
 checkCommentScaling();

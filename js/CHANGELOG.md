@@ -6,7 +6,9 @@ All significant user-visible changes to the `@delin-lang/delin` JavaScript / Typ
 
 ### Breaking changes
 
-* Treat standalone CR as whitespace between tokens. Only LF and CRLF separate object members, end comments, and introduce raw block lines. A standalone CR in raw block content is an error. Formatting replaces standalone CR in comments with a space.
+* Remove `Document`, `parseDocument`, `format`, `formatStr`, `formatJson`, and `renderValue` in favor of pure `Value` APIs (`parse`, `stringify`, `fromJson`, `toJson`, `toJsonPretty`).
+* Change `toJson` and `toJsonPretty` to accept a `Value` instead of Delin source text or a `Document`, throwing `RangeError` on non-finite numbers.
+* Change `fromJson(jsonInput, options?)` to return `ParsedValue` (matching `parse`) instead of a `Document`.
 
 ### Notable changes
 
@@ -15,6 +17,7 @@ All significant user-visible changes to the `@delin-lang/delin` JavaScript / Typ
 
 ### New features
 
+* Add `ParseOptions.floatMode` (`"number" | "decimal"`, defaulting to `"number"`) on both `parse` and `fromJson` so callers can opt into `Decimal` instances for lossless float round-trips.
 * Export the zero-dependency, browser-safe `@delin-lang/delin/highlight` tokenizer (`tokenizeDelin`) with TypeScript declarations.
 * Expose structured UTF-16 span properties (`reason`, `endOffset`, and optional `previous`) on `DelinError` alongside existing `message`, `kind`, `line`, `column`, and `offset` fields.
 
