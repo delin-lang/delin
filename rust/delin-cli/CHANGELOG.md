@@ -4,9 +4,17 @@ All significant user-visible changes to the `delin-cli` command-line tool crate 
 
 ## Unreleased
 
+## v0.1.1 (2026-12-29)
+
 ### Notable changes
 
 * Decouple `delin-cli` versioning and crates.io releases (`delin-cli-v*.*.*`) from the `delin` library crate.
+* Update underlying `delin` and `delin-edit` dependencies to `0.2.0`.
+
+### Bug fixes
+
+* Normalize `-0.0` to `0.0` in formatted and JSON output via `delin 0.2.0`.
+* Treat standalone CR (`\r` not followed by `\n`) as horizontal whitespace rather than a line break and reject standalone CR in `#` comments and `\\` block lines as `ControlChar`.
 
 ## v0.1.0 (2026-12-28)
 

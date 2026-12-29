@@ -4,14 +4,14 @@ version = 4
 
 [[package]]
 name = "delin"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "delin-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "delin",
  "delin-edit",
@@ -19,14 +19,14 @@ dependencies = [
 
 [[package]]
 name = "delin-edit"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "delin",
 ]
 
 [[package]]
 name = "delin-wasm"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "delin",
  "delin-edit",

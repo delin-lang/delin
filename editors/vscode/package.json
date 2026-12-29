@@ -2,7 +2,7 @@
   "name": "vscode-delin",
   "displayName": "Delin",
   "description": "Syntax highlighting, live diagnostics, formatting, and block string editing for Delin (.dln)",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "delin-lang",
   "icon": "icon.png",
   "license": "MIT OR Apache-2.0",

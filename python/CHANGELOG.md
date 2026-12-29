@@ -4,9 +4,7 @@ All significant user-visible changes to the `delin` Python package will be docum
 
 ## Unreleased
 
-### Bug fixes
-
-* Treat standalone CR (`\r` not followed by `\n`) as horizontal whitespace rather than a line break, reserving line breaks for greedy CRLF (`\r\n`) and LF (`\n`). Standalone CR advances column by one without incrementing line, preserves RFC 8259 JSON whitespace compatibility, cannot separate object members or bound `\\` block strings, and raises `DelinDecodeError` (`ControlChar`, `U+000D`) inside `#` comments and `\\` block lines with aligned diagnostic snippets.
+## v0.2.0 (2026-12-29)
 
 ### Breaking changes
 
@@ -15,6 +13,10 @@ All significant user-visible changes to the `delin` Python package will be docum
 ### Notable changes
 
 * Remove the bundled `delin` console script and `delin.__main__` entrypoint (`python -m delin`) in favor of the standalone Rust `delin-cli` command-line tool.
+
+### Bug fixes
+
+* Treat standalone CR (`\r` not followed by `\n`) as horizontal whitespace rather than a line break, reserving line breaks for greedy CRLF (`\r\n`) and LF (`\n`). Standalone CR advances column by one without incrementing line, preserves RFC 8259 JSON whitespace compatibility, cannot separate object members or bound `\\` block strings, and raises `DelinDecodeError` (`ControlChar`, `U+000D`) inside `#` comments and `\\` block lines with aligned diagnostic snippets.
 
 ## v0.1.0 (2026-12-28)
 

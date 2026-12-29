@@ -15,12 +15,9 @@ Implementation and editor changes are tracked in their respective component chan
 
 ## Unreleased
 
-### Notable changes
-
-* Treat standalone CR (`%x0D` not followed by `%x0A`) as horizontal whitespace (`hws-char`) rather than a `line-break`, reserving `line-break` for greedy CRLF (`%x0D.0A`) and LF (`%x0A`). Standalone CR remains valid RFC 8259 whitespace outside strings, comments, and `\\` block strings (advancing column by one without changing the line number), cannot separate object members or supply line breaks around `\\` block strings, and remains a forbidden control character (`ControlChar`) inside `#` comments and `\\` block lines.
-
-## v0.1.0 (2026-12-28)
+## v0.1.0 (2026-12-29)
 
 Initial formal specification:
 
 * Normative RFC 5234 ABNF grammar ([spec/delin.abnf](spec/delin.abnf)) defining explicit `{}` / `[]` containers, implicit top-level objects, bare and quoted keys with dotted path folding, per-scope conflict and closed-object rules, Zig-style `\\` raw block strings, `#` line comments, strict RFC 8259 JSON syntactic superset compatibility, signed 128-bit integers, finite IEEE 754 floats, and `MAX_DEPTH = 128`.
+* Line breaks reserved for greedy CRLF (`%x0D.0A`) and LF (`%x0A`), with standalone CR (`%x0D`) treated as horizontal whitespace (`hws-char`) outside strings, comments, and `\\` block strings and rejected as a control character (`ControlChar`) inside `#` comments and `\\` block lines.
