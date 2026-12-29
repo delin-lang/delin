@@ -12,13 +12,13 @@ Install dependencies from the repository root (requires Rust's `wasm32-unknown-u
 npm --prefix website ci
 ```
 
-Start the Vite development server (`mise run website:dev` is equivalent):
+Start the Vite development server (`mise run website` is equivalent):
 
 ```sh
 npm --prefix website run dev
 ```
 
-Build the self-contained static bundle into `website/dist/` (`mise run website:build` is equivalent):
+Build the self-contained static bundle into `website/dist/`:
 
 ```sh
 npm --prefix website run build

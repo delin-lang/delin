@@ -58,50 +58,12 @@ Engineering guide for contributors and automated agents working on **Delin** (`.
 - **Spelling**: Keep [typos.toml](typos.toml) minimal (`delin` and `dln` are registered) and run `typos` after editing docs, comments, or identifiers.
 - **Changelog**: Update the root [CHANGELOG.md](CHANGELOG.md) only when [spec/delin.abnf](spec/delin.abnf) changes (conformance test additions do not belong in the specification changelog), and update the relevant component changelog ([rust/delin/CHANGELOG.md](rust/delin/CHANGELOG.md), [rust/delin-edit/CHANGELOG.md](rust/delin-edit/CHANGELOG.md), [rust/delin-cli/CHANGELOG.md](rust/delin-cli/CHANGELOG.md), [go/CHANGELOG.md](go/CHANGELOG.md), [python/CHANGELOG.md](python/CHANGELOG.md), [js/CHANGELOG.md](js/CHANGELOG.md), [editors/vscode/CHANGELOG.md](editors/vscode/CHANGELOG.md), or [editors/tree-sitter/CHANGELOG.md](editors/tree-sitter/CHANGELOG.md)) in the same pull request for significant user-visible changes. Use standard section headings (`Breaking changes`, `Notable changes`, `New features`, `Bug fixes`, and when needed `Improvements` or `Performance improvements`); record non-breaking removals, runtime floor bumps, and packaging changes under `Notable changes`, and keep unreleased components under `## Unreleased` until tagged.
 
-## Local Development with mise
+## Verification
 
-With [mise](https://mise.jdx.dev/) and [rustup](https://rustup.rs/) installed, run these commands from the repository root. The [mise configuration](mise.toml) selects Go, Node.js, Python, Taplo, and typos. Rust uses the active rustup toolchain.
+[mise.toml](mise.toml) is the single source of truth for all local verification commands; see [CONTRIBUTING.md](CONTRIBUTING.md) for toolchain setup. Before finishing any change, run `mise run verify` from the repository root (or run `mise run lint` and `mise run test`, or the underlying commands in [mise.toml](mise.toml) directly when `mise` is unavailable):
 
-```sh
-mise install
-rustup component add rustfmt clippy
-rustup target add wasm32-unknown-unknown
-mise tasks
-```
-
-- Run `mise run verify` for all mandatory checks, including Tree-sitter, the website build, and WASM tests.
-- Use `mise run check` for static checks and VS Code tests, or `mise run test` for the four language suites and cross-language conformance.
-- For focused work, run a task such as `mise run check:rust`, `mise run test:go`, or `mise run test:conformance`.
-- Run `mise run fmt` to format Rust, Go, and TOML files in place. Run `mise run build` to build the release Command-Line Tool.
-- Run `mise run website:install` before starting the development server with `mise run website:dev`.
-
-## Mandatory Verification Commands
-
-Before finishing any change, run `mise run verify` or run all of the following checks from the repository root.
-
-```sh
-cargo fmt --manifest-path rust/Cargo.toml --all -- --check
-cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings
-cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets --all-features -- -D warnings
-cargo test --manifest-path rust/Cargo.toml --workspace
-cargo test --manifest-path rust/Cargo.toml --workspace --all-features
-RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path rust/Cargo.toml --workspace --no-deps --all-features
-cargo build --manifest-path rust/Cargo.toml -p delin-wasm --target wasm32-unknown-unknown --release
-cargo build --manifest-path rust/Cargo.toml --release -p delin-cli
-node conformance/runner.mjs --decoder "./rust/target/release/delin to-json" --from-json "./rust/target/release/delin from-json"
-PYTHONPATH=python/src python3 -m unittest discover -s python/tests -v
-PYTHONPATH=python/src node conformance/runner.mjs --decoder "python3 python/tests/_conformance.py to-json" --from-json "python3 python/tests/_conformance.py from-json"
-node --test js/tests/delin.test.mjs
-node conformance/runner.mjs --decoder "node js/tests/_conformance.mjs to-json" --from-json "node js/tests/_conformance.mjs from-json"
-npm --prefix website ci
-npm --prefix website run build
-node --test editors/vscode/tests/*.test.mjs website/tests/wasm.test.mjs
-(cd go && gofmt -l . && go vet ./... && go test -race ./...)
-(cd go && go build -o /tmp/delin-go ./internal/conformance) && node conformance/runner.mjs --decoder "/tmp/delin-go to-json" --from-json "/tmp/delin-go from-json" && rm -f /tmp/delin-go
-npx --yes tree-sitter-cli@0.26.8 test -p editors/tree-sitter
-node editors/tree-sitter/test/conformance.mjs
-taplo fmt --check
-typos
-```
+- `mise run lint` runs Rust formatting, Clippy (default and `--all-features`), `cargo doc -D warnings`, Go formatting and `go vet`, Python bytecode compilation checks, JavaScript syntax checks, `taplo fmt --check`, and `typos`.
+- `mise run test` runs Rust (`default` and `--all-features`), Go (`-race`), Python, and JavaScript unit tests, the cross-language conformance suite across all four implementations, VS Code and Tree-sitter editor tests (building `delin-wasm`), and the website build and WebAssembly test suite.
+- `mise run fmt` formats Rust, Go, and TOML files in place.
 
 GitHub Actions CI runs on Linux (`ubuntu-24.04`) and Windows (`windows-2025`), so run macOS verification locally before opening or merging changes.
