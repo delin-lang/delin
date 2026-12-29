@@ -4,10 +4,9 @@ All significant user-visible changes to the `delin-edit` Rust library crate will
 
 ## Unreleased
 
-### Bug fixes
+## v0.2.0 (2026-12-29)
 
-* Inherit the updated `delin::__private::Lexer` line-break rules so standalone CR (`\r` not followed by `\n`) is treated as horizontal whitespace rather than a line break, and `#` comments or `\\` block lines containing standalone CR are rejected as `ErrorKind::ControlChar('\r')`.
+Initial release (versioned in lockstep with `delin 0.2.0`):
 
-### New features
-
-* Introduce the `delin-edit` companion crate providing the comment-, blank-line-, and folded-path-preserving syntax tree (`Document`, `DocNode`, `DocObject`, `DocEntry`, `DocArray`, `DocElement`, `KeyPath`, `KeySegment`, `StringStyle`, `Trivia`, `TriviaItem`, `Comment`) and canonical idempotent formatter (`parse`, `render_document`, `format_str`), extracted from `delin` so `delin` stays a pure static data library.
+* Companion crate providing the comment-, blank-line-, and folded-path-preserving syntax tree (`Document`, `DocNode`, `DocObject`, `DocEntry`, `DocArray`, `DocElement`, `KeyPath`, `KeySegment`, `StringStyle`, `Trivia`, `TriviaItem`, `Comment`) and canonical idempotent formatter (`parse`, `render_document`, `format_str`), extracted from `delin` so `delin` stays a pure static data library.
+* Implements the Delin 0.1.0 specification with greedy CRLF/LF line breaks, standalone CR horizontal whitespace, and `ControlChar` rejection for standalone CR in `#` comments and `\\` block lines.

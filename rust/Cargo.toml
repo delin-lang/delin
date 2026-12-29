@@ -10,8 +10,8 @@ rust-version = "1.85.0"
 
 [workspace.dependencies]
 # Workspace dependencies
-delin = { version = "0.1.0", path = "delin" }
-delin-edit = { version = "0.1.0", path = "delin-edit" }
+delin = { version = "0.2.0", path = "delin" }
+delin-edit = { version = "0.2.0", path = "delin-edit" }
 
 # Optional and dev dependencies
 serde = { version = "1.0.230" }

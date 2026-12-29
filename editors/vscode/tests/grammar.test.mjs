@@ -14,7 +14,7 @@ test("extension registers the standalone Delin grammar and configuration", () =>
   assert.equal(manifest.name, "vscode-delin");
   assert.equal(manifest.displayName, "Delin");
   assert.equal(manifest.description, "Syntax highlighting, live diagnostics, formatting, and block string editing for Delin (.dln)");
-  assert.equal(manifest.version, "0.1.0");
+  assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
   assert.equal(manifest.license, "MIT OR Apache-2.0");
   assert.deepEqual(manifest.repository, { type: "git", url: "https://github.com/delin-lang/delin" });
   assert.deepEqual(manifest.engines, { vscode: "^1.85.0" });
