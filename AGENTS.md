@@ -34,7 +34,7 @@ Engineering guide for contributors and automated agents working on **Delin** (`.
 | [rust/delin-cli/src/main.rs](rust/delin-cli/src/main.rs)                                       | Zero-dependency `std::env::args` `delin` binary (`check`, `fmt`, `to-json`, `from-json`, `--help`, `--version`).                                                       |
 | [rust/delin-cli/tests/cli.rs](rust/delin-cli/tests/cli.rs)                                     | Command-line binary integration tests (`env!("CARGO_BIN_EXE_delin")`).                                                                                                 |
 | [rust/delin-wasm](rust/delin-wasm)                                                             | Zero-dependency `wasm32-unknown-unknown` FFI bridge exposing `delin_alloc`, `delin_free`, `delin_run`, `delin_output_ptr`, and `delin_output_len`.                     |
-| [go](go)                                                                                       | Zero-dependency Go 1.24+ module (`delin` library with `Marshal`/`Unmarshal`, `Document`/`Value`, `Int128`/`Decimal`, JSON helpers, and `cmd/delin` command-line tool). |
+| [go](go)                                                                                       | Zero-dependency Go 1.24+ library (`github.com/delin-lang/delin/go/delin` with `Marshal`/`Unmarshal`, `Document`/`Value`, `Int128`/`Decimal`, and JSON helpers).           |
 | [python](python)                                                                               | Zero-dependency Python 3.10+ package (`pyproject.toml`, `src/delin/` parser/renderer/JSON/command-line tool, `tests/test_delin.py`).                                   |
 | [js](js)                                                                                       | Zero-dependency JavaScript/TypeScript ESM package (`package.json`, `src/index.mjs`, `src/index.d.ts`, `bin/delin.mjs`, `tests/delin.test.mjs`).                        |
 | [editors/vscode/package.json](editors/vscode/package.json)                                     | Zero-dependency VS Code / Cursor / Antigravity extension manifest (`vscode-delin`).                                                                                    |
@@ -79,7 +79,7 @@ npm --prefix website ci
 npm --prefix website run build
 node --test editors/vscode/tests/*.test.mjs website/tests/wasm.test.mjs
 (cd go && gofmt -l . && go vet ./... && go test -race ./...)
-(cd go && go build -o /tmp/delin-go ./cmd/delin) && node conformance/runner.mjs --decoder "/tmp/delin-go to-json" --formatter "/tmp/delin-go fmt" --from-json "/tmp/delin-go from-json" && rm -f /tmp/delin-go
+(cd go && go build -o /tmp/delin-go ./internal/conformance) && node conformance/runner.mjs --decoder "/tmp/delin-go to-json" --formatter "/tmp/delin-go fmt" --from-json "/tmp/delin-go from-json" && rm -f /tmp/delin-go
 npx --yes tree-sitter-cli@0.26.8 test -p editors/tree-sitter
 node editors/tree-sitter/test/conformance.mjs
 taplo fmt --check

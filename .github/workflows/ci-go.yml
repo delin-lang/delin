@@ -53,10 +53,10 @@ jobs:
         if: runner.os == 'Linux'
         with:
           node-version: "26"
-      - name: Build command-line tool
+      - name: Build conformance adapter
         if: runner.os == 'Linux'
-        working-directory: go
-        run: go build -o "${RUNNER_TEMP}/delin-go" ./cmd/delin
-      - name: Run conformance suite
-        if: runner.os == 'Linux'
-        run: node conformance/runner.mjs --decoder "${RUNNER_TEMP}/delin-go to-json" --formatter "${RUNNER_TEMP}/delin-go fmt" --from-json "${RUNNER_TEMP}/delin-go from-json"
+        run: |
+          bin="${RUNNER_TEMP}/delin-go"
+          trap 'rm -f "$bin"' EXIT
+          (cd go && go build -o "$bin" ./internal/conformance)
+          node conformance/runner.mjs --decoder "$bin to-json" --formatter "$bin fmt" --from-json "$bin from-json"

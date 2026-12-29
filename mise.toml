@@ -37,7 +37,7 @@ run = [
   set -e
   bin=$(mktemp "${TMPDIR:-/tmp}/delin-go.XXXXXXXX")
   trap 'rm -f "$bin"' EXIT
-  (cd go && go build -o "$bin" ./cmd/delin)
+  (cd go && go build -o "$bin" ./internal/conformance)
   node conformance/runner.mjs --decoder "$bin to-json" --formatter "$bin fmt" --from-json "$bin from-json"
   ''',
 ]

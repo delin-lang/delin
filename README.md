@@ -139,7 +139,7 @@ clusters: [{
 | [rust/delin](rust/delin)                   | Zero-dependency core Rust library (`delin`) with optional `serde` integration.                                         |
 | [rust/delin-cli](rust/delin-cli)           | Zero-dependency command-line tool (`delin-cli`) providing the `delin` binary (`check`, `fmt`, `to-json`, `from-json`). |
 | [rust/delin-wasm](rust/delin-wasm)         | Zero-dependency WebAssembly bridge (`delin-wasm`) targeting `wasm32-unknown-unknown`.                                  |
-| [go](go)                                   | Zero-dependency Go 1.24+ library (`delin`) and command-line tool (`cmd/delin`).                                        |
+| [go](go)                                   | Zero-dependency Go 1.24+ library (`github.com/delin-lang/delin/go/delin`).                                             |
 | [python](python)                           | Zero-dependency Python 3.10+ library and command-line tool (`delin`) with PEP 561 `py.typed` metadata.                 |
 | [js](js)                                   | Zero-dependency JavaScript/TypeScript ESM package and command-line tool (`@delin-lang/delin`).                         |
 | [editors/vscode](editors/vscode)           | Zero-dependency VS Code / Cursor / Antigravity extension and universal TextMate / Shiki grammar (`source.delin`).      |
@@ -208,7 +208,7 @@ fn main() -> delin::Result<()> {
 
 ## Go Library Usage
 
-Add `github.com/delin-lang/delin/go` (Go 1.24+, zero runtime dependencies; see [go/README.md](go/README.md) for `Document` formatting, `Int128`/`Decimal`, JSON helpers, and `cmd/delin`):
+Add `github.com/delin-lang/delin/go` (Go 1.24+, zero runtime dependencies; see [go/README.md](go/README.md) for `Document` formatting, `Int128`/`Decimal`, and JSON helpers):
 
 ```sh
 go get github.com/delin-lang/delin/go@latest
