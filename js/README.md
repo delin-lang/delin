@@ -55,7 +55,7 @@ process.stdout.write(formatJson(json));
 
 `toJson(input)` and `toJsonPretty(input)` accept Delin text or a document and return compact or two-space-indented JSON without a final newline. Both preserve signed 128-bit integer digits. `fromJson(input)` parses strict JSON into a document. `formatJson(input)` converts strict JSON directly to canonical Delin.
 
-Both parsers reject duplicate keys, unpaired surrogates, integers outside the signed 128-bit range, floating-point overflow, and nesting beyond `MAX_DEPTH` (128 containers, including implicit roots and folded prefixes). Parse failures throw `DelinError`, a `SyntaxError` with `kind`, one-based `line` and Unicode scalar `column`, and a zero-based UTF-16 code-unit `offset`. The message underlines the offending text and points to the previous definition for key conflicts.
+Both parsers reject duplicate keys, unpaired surrogates, integers outside the signed 128-bit range, floating-point overflow, and nesting beyond `MAX_DEPTH` (128 containers, including implicit roots and folded prefixes). Parse failures throw `DelinError`, a `SyntaxError` with `kind`, unformatted `reason`, one-based `line` and Unicode scalar `column`, zero-based UTF-16 code-unit `offset` and exclusive `endOffset`, and an optional `previous` location (`{ line, column, offset, endOffset }`) for conflicts. The message underlines the offending text and points to the previous definition for key conflicts.
 
 ## Syntax highlighting
 

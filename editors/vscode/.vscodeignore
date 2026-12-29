@@ -1,3 +1,5 @@
+src/**
+scripts/**
 tests/**
 *.vsix
 .DS_Store
