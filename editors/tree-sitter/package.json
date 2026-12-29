@@ -1,0 +1,22 @@
+{
+  "name": "tree-sitter-delin",
+  "version": "0.1.0",
+  "description": "Tree-sitter grammar for Delin (.dln)",
+  "license": "MIT OR Apache-2.0",
+  "homepage": "https://delin-lang.github.io/delin/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/delin-lang/delin.git",
+    "directory": "editors/tree-sitter"
+  },
+  "bugs": {
+    "url": "https://github.com/delin-lang/delin/issues"
+  },
+  "keywords": ["tree-sitter", "delin", "dln", "parser", "grammar"],
+  "files": ["grammar.js", "tree-sitter.json", "src/", "queries/", "README.md", "CHANGELOG.md"],
+  "scripts": {
+    "generate": "tree-sitter generate --abi 15",
+    "test": "tree-sitter test",
+    "test:conformance": "node test/conformance.mjs"
+  }
+}
