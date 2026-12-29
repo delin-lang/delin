@@ -55,9 +55,10 @@ class Values(unittest.TestCase):
                     encode(value)
 
     def test_json_and_delin_share_scalar_rules(self):
-        for newline in ("\r", "\r\n", "\n"):
-            source = '{"":' + newline + r'"\uD83D\uDE00","ratio":3.0}'
+        for ws in (" ", "\t", "\r", "\r\n", "\n"):
+            source = '{"":' + ws + r'"\uD83D\uDE00","ratio":3.0}'
             for decode in (delin.loads, delin.from_json):
+                self.assertEqual(decode('{"a":1,' + ws + '"b":2}'), {"a": 1, "b": 2})
                 self.assertEqual(decode(source), {"": "😀", "ratio": 3.0})
             self.assertEqual(delin.dumps(delin.from_json(source)), '"": "😀"\nratio: 3.0\n')
 
@@ -86,6 +87,17 @@ class Values(unittest.TestCase):
                     self.assertRaises(delin.DelinDecodeError),
                 ):
                     decode(text)
+
+    def test_standalone_cr(self):
+        for source in ("a: 1 # note\rb: 2", "\\\\one\r\\\\two"):
+            with self.assertRaises(delin.DelinDecodeError) as ctx:
+                delin.loads(source)
+            error = ctx.exception
+            self.assertEqual(error.kind, "ControlChar")
+            self.assertEqual(error.msg, "unescaped control character U+000D")
+            pos = source.index("\r")
+            self.assertEqual((error.lineno, error.colno, error.pos), (1, pos + 1, pos))
+        self.assertEqual(delin.loads("\\\\one\r\n\r\\\\two"), "one\ntwo")
 
     def test_json_rejects_extensions(self):
         for text in (
@@ -153,12 +165,12 @@ class Values(unittest.TestCase):
         with self.assertRaises(delin.DelinDecodeError) as ctx:
             delin.loads(source)
         error = ctx.exception
-        self.assertEqual((error.lineno, error.colno, error.pos), (3, 9, source.rindex('"😀"')))
+        self.assertEqual((error.lineno, error.colno, error.pos), (2, 11, source.rindex('"😀"')))
         self.assertEqual(error.msg, 'duplicate key "😀"')
         self.assertEqual(
             str(error),
-            'duplicate key "😀" at 3:9\n3 | \t"😀":1, "😀":2}\n  | \t       ^^^\n'
-            'note: previous definition here at 3:2\n3 | \t"😀":1, "😀":2}\n  | \t^^^',
+            'duplicate key "😀" at 2:11\n2 | { \t"😀":1, "😀":2}\n  |   \t       ^^^\n'
+            'note: previous definition here at 2:4\n2 | { \t"😀":1, "😀":2}\n  |   \t^^^',
         )
         unpickled = pickle.loads(pickle.dumps(error))
         self.assertEqual(str(unpickled), str(error))

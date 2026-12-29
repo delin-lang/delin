@@ -4,6 +4,10 @@ All significant user-visible changes to the `@delin-lang/delin` JavaScript / Typ
 
 ## Unreleased
 
+### Bug fixes
+
+* Treat standalone CR (`\r` not followed by `\n`) as horizontal whitespace rather than a line break in both the parser and `@delin-lang/delin/highlight`, reserving line breaks for greedy CRLF (`\r\n`) and LF (`\n`). Standalone CR advances column by one without incrementing line, preserves RFC 8259 JSON whitespace compatibility, cannot separate object members or bound `\\` block strings, and throws `DelinError` (`ControlChar`, `U+000D`) inside `#` comments and `\\` block lines with aligned diagnostic snippets.
+
 ### Breaking changes
 
 * Remove `Document`, `parseDocument`, `format`, `formatStr`, `formatJson`, and `renderValue` in favor of pure `Value` APIs (`parse`, `stringify`, `fromJson`, `toJson`, `toJsonPretty`).

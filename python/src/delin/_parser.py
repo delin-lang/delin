@@ -21,8 +21,8 @@ from ._model import (
 _NUMBER = re.compile(r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
 _NUMBER_TEXT = re.compile(r"[A-Za-z0-9_$.+-]+")
 _STRING_SPECIAL = re.compile(r'["\\\x00-\x1f\ud800-\udfff]')
-_LINE_END = re.compile(r"[\x00-\x08\x0a-\x1f\x7f\ud800-\udfff]")
-_CONTINUATION = re.compile(r"(?:\r\n?|\n)[ \t]*\\\\")
+_LINE_END = re.compile(r"\r\n|[\x00-\x08\x0a-\x1f\x7f\ud800-\udfff]")
+_CONTINUATION = re.compile(r"(?:\r\n|\n)[ \t\r]*\\\\")
 _ESCAPES = {'"': '"', "\\": "\\", "/": "/", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t"}
 _LITERALS = {"true": True, "false": False, "null": None}
 
@@ -58,7 +58,7 @@ class _Lexer:
         start = self.pos
         match = _LINE_END.search(self.source, start)
         self.pos = match.start() if match else len(self.source)
-        if match and match[0] not in "\r\n":
+        if match and match[0] not in ("\n", "\r\n"):
             self._invalid_char()
         return self.source[start : self.pos]
 
@@ -144,17 +144,17 @@ class _Lexer:
         source = self.source
         last_content = self.line if self.pos else 0
         while self.pos < len(source):
-            char = source[self.pos]
-            if char in " \t":
-                self.pos += 1
-            elif match := LINE_BREAK.match(source, self.pos):
+            if match := LINE_BREAK.match(source, self.pos):
                 self.pos = match.end()
                 self.line += 1
-            elif char == "#" and not self.strict:
+            elif source[self.pos] in " \t\r":
+                self.pos += 1
+            elif source[self.pos] == "#" and not self.strict:
                 self.pos += 1
                 last_content = self.line
                 self._line_text()
             else:
+                char = source[self.pos]
                 break
         else:
             return _Token("eof", self.pos, self.pos, self.line)

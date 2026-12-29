@@ -4,4 +4,4 @@ b:
   \\one
   \\two
   \\three
-c: 3
+c: [1, 2]

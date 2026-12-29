@@ -361,6 +361,10 @@
               {
                 "type": "SYMBOL",
                 "name": "escape_sequence"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_in_string"
               }
             ]
           }
@@ -577,6 +581,10 @@
               {
                 "type": "SYMBOL",
                 "name": "escape_sequence"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_in_string"
               }
             ]
           }
@@ -639,22 +647,6 @@
     "null": {
       "type": "STRING",
       "value": "null"
-    },
-    "comment": {
-      "type": "TOKEN",
-      "content": {
-        "type": "SEQ",
-        "members": [
-          {
-            "type": "STRING",
-            "value": "#"
-          },
-          {
-            "type": "PATTERN",
-            "value": "[^\\x00-\\x08\\x0A-\\x1F\\x7F]*"
-          }
-        ]
-      }
     }
   },
   "extras": [
@@ -693,6 +685,14 @@
     {
       "type": "SYMBOL",
       "name": "_member_sep_newline"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "comment"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_in_string"
     },
     {
       "type": "SYMBOL",

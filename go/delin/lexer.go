@@ -80,16 +80,15 @@ func (l *lexer) bump() rune {
 	return l.readRune(true)
 }
 
-// A raw CR in a Delin string is diagnosed as a single offending rune.
-// Elsewhere (including JSON diagnostics), CRLF is one logical newline.
+// Quoted strings diagnose a raw CR as a single offending rune in both formats.
 func (l *lexer) readRune(joinCRLF bool) rune {
 	if l.offset == len(l.src) {
 		return eof
 	}
 	r, n := utf8.DecodeRuneInString(l.src[l.offset:])
 	l.offset += n
-	if r == '\r' || r == '\n' {
-		if joinCRLF && r == '\r' && l.peek() == '\n' {
+	if r == '\n' || (joinCRLF && r == '\r' && l.peek() == '\n') {
+		if r == '\r' {
 			l.offset++
 		}
 		l.line++
@@ -109,7 +108,13 @@ func (l *lexer) take(r rune) bool {
 }
 
 func (l *lexer) horizontal() {
-	for l.take(' ') || l.take('\t') {
+	for {
+		r := l.peek()
+		if r == ' ' || r == '\t' || (r == '\r' && !strings.HasPrefix(l.src[l.offset:], "\r\n")) {
+			l.bump()
+			continue
+		}
+		return
 	}
 }
 
@@ -131,7 +136,7 @@ func (l *lexer) next(lastLine int) (token, error) {
 		l.horizontal()
 		start := l.point()
 		switch l.peek() {
-		case '\r', '\n':
+		case '\n', '\r':
 			l.bump()
 		case '#':
 			l.bump()
@@ -219,8 +224,7 @@ func (l *lexer) scan(start Span, atLineStart bool) (token, error) {
 func (l *lexer) lineText() (string, error) {
 	start := l.offset
 	for {
-		switch l.peek() {
-		case eof, '\r', '\n':
+		if r := l.peek(); r == eof || r == '\n' || strings.HasPrefix(l.src[l.offset:], "\r\n") {
 			return l.src[start:l.offset], nil
 		}
 		pos := l.point()
@@ -260,7 +264,7 @@ func (l *lexer) quoted(strict bool) (string, error) {
 	var b strings.Builder
 	for {
 		pos := l.point()
-		r := l.readRune(strict)
+		r := l.readRune(false)
 		switch r {
 		case '"':
 			return b.String(), nil

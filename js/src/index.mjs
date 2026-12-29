@@ -38,15 +38,16 @@ function width(text) {
 
 function snippet(source, { start, end, line }) {
   const before = source.slice(0, start);
-  const lineStart = Math.max(before.lastIndexOf("\r"), before.lastIndexOf("\n")) + 1;
+  const lineStart = before.lastIndexOf("\n") + 1;
   const rest = source.slice(start);
-  const newline = rest.search(/[\r\n]/);
+  const newline = rest.search(/\r\n|\n/);
   const lineEnd = newline < 0 ? source.length : start + newline;
   const pad = source.slice(lineStart, start).replace(/[^\t]/gu, " ");
   const carets = "^".repeat(Math.max(1, width(source.slice(start, Math.min(end, lineEnd)))));
   const column = pad.length + 1;
   const gutter = " ".repeat(String(line).length);
-  const text = ` at ${line}:${column}\n${line} | ${source.slice(lineStart, lineEnd)}\n${gutter} | ${pad}${carets}`;
+  const displayed = source.slice(lineStart, lineEnd).replace(/\r/g, " ");
+  const text = ` at ${line}:${column}\n${line} | ${displayed}\n${gutter} | ${pad}${carets}`;
   return { column, text };
 }
 
@@ -107,7 +108,7 @@ class Lexer {
     const start = this.pos;
     while (this.pos < this.source.length) {
       const c = this.source[this.pos];
-      if (c === "\n" || c === "\r") break;
+      if (c === "\n" || this.source.startsWith("\r\n", this.pos)) break;
       if ((c < " " && c !== "\t") || c === "\x7f") this.control(this.pos);
       this.pos++;
     }
@@ -118,7 +119,8 @@ class Lexer {
     const lines = [this.lineText()];
     while (this.pos < this.source.length) {
       let next = this.pos + (this.source.startsWith("\r\n", this.pos) ? 2 : 1);
-      while (this.source[next] === " " || this.source[next] === "\t") next++;
+      while (this.source[next] === " " || this.source[next] === "\t"
+        || (this.source[next] === "\r" && this.source[next + 1] !== "\n")) next++;
       if (!this.source.startsWith("\\\\", next)) break;
       this.pos = next + 2;
       this.line++;
@@ -206,11 +208,11 @@ class Lexer {
     let lastContent = this.pos === 0 ? 0 : this.line;
     while (this.pos < s.length) {
       const c = s[this.pos];
-      if (c === " " || c === "\t") {
-        this.pos++;
-      } else if (c === "\r" || c === "\n") {
-        this.pos += s.startsWith("\r\n", this.pos) ? 2 : 1;
+      if (c === "\n" || s.startsWith("\r\n", this.pos)) {
+        this.pos += c === "\n" ? 1 : 2;
         this.line++;
+      } else if (c === " " || c === "\t" || c === "\r") {
+        this.pos++;
       } else if (c === "#" && !this.strict) {
         this.pos++;
         lastContent = this.line;

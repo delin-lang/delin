@@ -2,6 +2,7 @@ function stringBody($) {
   return repeat(choice(
     alias(token.immediate(prec(1, /[^\x00-\x1F"\\]+/)), $.string_content),
     $.escape_sequence,
+    $._in_string,
   ));
 }
 
@@ -19,6 +20,8 @@ module.exports = grammar({
     $.block_marker,
     $._block_content,
     $._member_sep_newline,
+    $.comment,
+    $._in_string,
     $._error_sentinel,
   ],
 
@@ -107,7 +110,5 @@ module.exports = grammar({
     boolean: $ => choice('true', 'false'),
 
     null: $ => 'null',
-
-    comment: $ => token(seq('#', /[^\x00-\x08\x0A-\x1F\x7F]*/)),
   },
 });

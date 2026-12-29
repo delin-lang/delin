@@ -1,4 +1,7 @@
-a: 1
-# noteb:
-  \\one  \\two
-  \\threec: 3
+a:1
+# note
+b:
+  \\one
+  \\two
+  \\three
+c: [1,2]

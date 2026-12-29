@@ -7,6 +7,8 @@ enum TokenType {
   BLOCK_MARKER,
   BLOCK_CONTENT,
   MEMBER_SEP_NEWLINE,
+  COMMENT,
+  IN_STRING,
   ERROR_SENTINEL,
 };
 
@@ -31,30 +33,26 @@ void tree_sitter_delin_external_scanner_deserialize(void *payload, const char *b
 }
 
 static bool is_hws(int32_t c) {
-  return c == ' ' || c == '\t';
+  return c == ' ' || c == '\t' || c == '\r';
 }
 
 static bool is_block_char(int32_t c) {
   return c == '\t' || (c >= 0x20 && c <= 0x7E) || c >= 0x80;
 }
 
-static bool skip_line_break(TSLexer *lexer) {
-  if (lexer->lookahead == '\r') {
-    lexer->advance(lexer, false);
-    if (lexer->lookahead == '\n') lexer->advance(lexer, false);
-    return true;
-  }
-  if (lexer->lookahead != '\n') return false;
+static bool mark_block_token(TSLexer *lexer) {
+  lexer->mark_end(lexer);
+  // Validate the whole line without extending the marker into its content.
+  while (is_block_char(lexer->lookahead)) lexer->advance(lexer, false);
+  if (lexer->lookahead != '\r') return lexer->eof(lexer) || lexer->lookahead == '\n';
   lexer->advance(lexer, false);
-  return true;
+  return lexer->lookahead == '\n';
 }
 
-// Leave each comment to the grammar so lookahead never rescans a run of comments.
 static void skip_plain_ws(TSLexer *lexer, bool *saw_newline) {
-  for (;;) {
-    while (is_hws(lexer->lookahead)) lexer->advance(lexer, false);
-    if (!skip_line_break(lexer)) return;
-    *saw_newline = true;
+  while (is_hws(lexer->lookahead) || lexer->lookahead == '\n') {
+    if (lexer->lookahead == '\n') *saw_newline = true;
+    lexer->advance(lexer, true);
   }
 }
 
@@ -70,39 +68,25 @@ bool tree_sitter_delin_external_scanner_scan(void *payload, TSLexer *lexer, cons
   (void)payload;
   if (valid_symbols[ERROR_SENTINEL]) return false;
 
-  if (valid_symbols[BLOCK_MARKER]) {
-    while (is_hws(lexer->lookahead) || lexer->lookahead == '\r' || lexer->lookahead == '\n') {
-      lexer->advance(lexer, true);
-    }
-    if (!scan_marker(lexer)) return false;
-    lexer->mark_end(lexer);
-    lexer->result_symbol = BLOCK_MARKER;
-    return true;
-  }
-
   if (valid_symbols[BLOCK_CONTENT] && is_block_char(lexer->lookahead)) {
     do {
       lexer->advance(lexer, false);
     } while (is_block_char(lexer->lookahead));
-    lexer->mark_end(lexer);
+    if (!mark_block_token(lexer)) return false;
     lexer->result_symbol = BLOCK_CONTENT;
     return true;
   }
 
-  // Keep these tokens zero-width so a block's final line break can separate members.
-  lexer->mark_end(lexer);
-  bool saw_newline = false;
-
-  if (valid_symbols[NL_BEFORE_BLOCK]) {
-    skip_plain_ws(lexer, &saw_newline);
-    if (!saw_newline || lexer->eof(lexer) || !scan_marker(lexer)) return false;
-    lexer->result_symbol = NL_BEFORE_BLOCK;
-    return true;
-  }
-
-  // End the block before the grammar can consume an intervening comment.
+  // Leave the final line break available to separate members.
   if (valid_symbols[BLOCK_CONT] || valid_symbols[BLOCK_END]) {
-    if (valid_symbols[BLOCK_CONT] && skip_line_break(lexer)) {
+    lexer->mark_end(lexer);
+    if (lexer->lookahead == '\r') {
+      lexer->advance(lexer, false);
+      if (lexer->lookahead != '\n') return false;
+    }
+    if (!lexer->eof(lexer) && lexer->lookahead != '\n') return false;
+    if (valid_symbols[BLOCK_CONT] && lexer->lookahead == '\n') {
+      lexer->advance(lexer, false);
       while (is_hws(lexer->lookahead)) lexer->advance(lexer, false);
       if (scan_marker(lexer)) {
         lexer->result_symbol = BLOCK_CONT;
@@ -114,8 +98,41 @@ bool tree_sitter_delin_external_scanner_scan(void *payload, TSLexer *lexer, cons
     return true;
   }
 
+  bool saw_newline = false;
+  skip_plain_ws(lexer, &saw_newline);
+  if (valid_symbols[COMMENT] && !valid_symbols[IN_STRING] && lexer->lookahead == '#') {
+    lexer->advance(lexer, false);
+    while (!lexer->eof(lexer) && lexer->lookahead != '\n') {
+      int32_t c = lexer->lookahead;
+      if (c == '\r') {
+        lexer->mark_end(lexer);
+        lexer->advance(lexer, false);
+        if (lexer->lookahead != '\n') return false;
+        lexer->result_symbol = COMMENT;
+        return true;
+      }
+      if (c != '\t' && (c < 0x20 || c == 0x7F)) return false;
+      lexer->advance(lexer, false);
+    }
+    lexer->mark_end(lexer);
+    lexer->result_symbol = COMMENT;
+    return true;
+  }
+
+  if (valid_symbols[BLOCK_MARKER]) {
+    if (!scan_marker(lexer) || !mark_block_token(lexer)) return false;
+    lexer->result_symbol = BLOCK_MARKER;
+    return true;
+  }
+
+  lexer->mark_end(lexer);
+  if (valid_symbols[NL_BEFORE_BLOCK]) {
+    if (!saw_newline || !scan_marker(lexer)) return false;
+    lexer->result_symbol = NL_BEFORE_BLOCK;
+    return true;
+  }
+
   if (valid_symbols[MEMBER_SEP_NEWLINE]) {
-    skip_plain_ws(lexer, &saw_newline);
     if (!saw_newline || lexer->eof(lexer)) return false;
     if (lexer->lookahead == ',' || lexer->lookahead == '}' || lexer->lookahead == '#') return false;
     lexer->result_symbol = MEMBER_SEP_NEWLINE;

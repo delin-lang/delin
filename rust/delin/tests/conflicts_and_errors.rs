@@ -84,6 +84,50 @@ fn explicit_object_has_its_own_folding_scope() {
 }
 
 #[test]
+fn standalone_cr_is_a_control_character_in_comments_and_block_lines() {
+    for input in ["a: 1 # note\rb: 2", "\\\\some text\rmore"] {
+        let err = parse(input).unwrap_err();
+        assert_eq!(err.kind(), &ErrorKind::ControlChar('\r'));
+        assert_eq!(
+            err.span(),
+            Some(Span::new(
+                Position::new(11, 1, 12),
+                Position::new(12, 1, 13)
+            ))
+        );
+    }
+}
+
+#[test]
+fn crlf_in_a_quoted_string_reports_only_the_cr() {
+    let input = "\"a\r\nb\"";
+    for err in [parse(input).unwrap_err(), from_json(input).unwrap_err()] {
+        assert_eq!(err.kind(), &ErrorKind::ControlChar('\r'));
+        assert_eq!(
+            err.span(),
+            Some(Span::new(Position::new(2, 1, 3), Position::new(3, 1, 4)))
+        );
+    }
+}
+
+#[test]
+fn standalone_cr_advances_one_column_in_diagnostics() {
+    for (input, offset, line, text) in [
+        ("[1,\r@]\r\n", 4, 1, "[1, @]"),
+        ("[1,\r\n 2,\r@]", 9, 2, " 2, @]"),
+    ] {
+        for err in [parse(input).unwrap_err(), from_json(input).unwrap_err()] {
+            assert_eq!(err.kind(), &ErrorKind::UnexpectedChar('@'));
+            assert_eq!(err.span().unwrap().start, Position::new(offset, line, 5));
+            assert_eq!(
+                err.to_string(),
+                format!("{} at {line}:5\n{line} | {text}\n  |     ^", err.message())
+            );
+        }
+    }
+}
+
+#[test]
 fn syntax_errors_underline_the_unexpected_token() {
     let comma = parse("[1\n2]").unwrap_err();
     assert!(matches!(comma.kind(), ErrorKind::Syntax(_)));

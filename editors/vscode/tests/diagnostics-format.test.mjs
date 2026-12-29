@@ -18,7 +18,7 @@ function document(text, name = "test.dln", languageId = "delin") {
     },
     positionAt(offset) {
       assert.ok(offset >= 0 && offset <= this.text.length);
-      const lines = this.text.slice(0, offset).split(/\r\n?|\n/);
+      const lines = this.text.slice(0, offset).split(/\r\n|\n/);
       return { line: lines.length - 1, character: lines.at(-1).length };
     },
   };
@@ -176,8 +176,11 @@ test("activation checks only Delin documents and maps both duplicate spans in UT
 });
 
 test("opening a document maps parser spans including CJK, astral characters and EOF", async () => {
-  const { events, issues } = await start();
+  const valid = document('{"a":1,\r"b":2}');
+  const { events, issues } = await start(valid);
+  assert.equal(issues(valid), undefined);
   for (const [text, code, expected] of [
+    ["a: 1 # note\rb: 2", "ControlChar", range(0, 11, 0, 12)],
     ["a: ]", "Syntax", range(0, 3, 0, 4)],
     ['a: 1\r\n"中😀": 😀', "UnexpectedChar", range(1, 7, 1, 9)],
     ['a: "\\q"', "InvalidEscape", range(0, 4, 0, 6)],

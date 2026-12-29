@@ -47,15 +47,16 @@ test("only a colon confirms a Delin key path", () => {
 });
 
 test("Delin highlighting preserves raw lines, comments and malformed escapes", () => {
-  const source = '\t\\\\東京 # raw\r\n"\\u0041\\q" # note\rx: \\\\bad';
+  const source = '\t\\\\東京 # raw\r\n"\\u0041\\q" # note\rx:\r\\\\bad';
   const tokens = tokenizeDelin(source);
   assert.equal(tokens.map(t => t.text).join(""), source);
   assert.deepEqual(tokens.map(t => [t.text, t.kind]), [
     ["\t", null], ["\\\\", "prefix"], ["東京 # raw", "raw"], ["\r\n", null],
     ['"', "string"], ["\\u0041", "escape"], ["\\q", "illegal"], ['"', "string"],
     [" ", null], ["# note", "comment"], ["\r", null],
-    ["x", "key"], [":", "punct"], [" ", null], ["\\\\bad", "illegal"],
+    ["x", "key"], [":", "punct"], ["\r", null], ["\\\\bad", "illegal"],
   ]);
+  assert.deepEqual(tokenizeDelin("\\\\one\r\\\\two").at(-1), { text: "\\\\two", kind: "illegal" });
 });
 
 test("integer modes preserve safe boundaries and signed 128-bit limits", () => {
@@ -149,8 +150,27 @@ test("non-conflict errors expose UTF-16 spans and an empty span at EOF", () => {
   }
 });
 
+test("standalone CR counts as horizontal whitespace outside line text", () => {
+  for (const decode of [parse, fromJson]) {
+    assert.equal(toJson(decode('{"a":1,\r"b":2}')), '{"a":1,"b":2}');
+    assert.throws(() => decode('{\r\n"a":1,\r"a":2}'), {
+      kind: "DuplicateKey", line: 2, column: 8, offset: 10,
+      message: 'duplicate key "a" at 2:8\n2 | "a":1, "a":2}\n  |        ^^^\n'
+        + 'note: previous definition here at 2:1\n2 | "a":1, "a":2}\n  | ^^^',
+    });
+  }
+  for (const source of ["a: 1 # note\rb: 2", "\\\\one\r\\\\two"]) {
+    const offset = source.indexOf("\r");
+    assert.throws(() => parse(source), {
+      kind: "ControlChar", reason: "unescaped control character U+000D",
+      line: 1, column: offset + 1, offset, endOffset: offset + 1,
+    });
+  }
+  assert.equal(parse("\\\\one\r\n\r\\\\two"), "one\ntwo");
+});
+
 test("strict JSON rejects Delin extensions and decoded duplicate keys", () => {
-  for (const src of ["", "# comment", "true: 1", "{a:1}", '{"a".b:1}', '{"a":1\r"b":2}',
+  for (const src of ["", "# comment", "true: 1", "{a:1}", '{"a".b:1}', '{"a":1\r\n"b":2}',
     "[1,]", '{"a":1,}', "\\\\raw", "false # note"]) {
     parse(src);
     assert.throws(() => fromJson(src), DelinError, src);
