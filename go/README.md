@@ -1,6 +1,6 @@
 # Delin for Go
 
-Zero-dependency Go library (`github.com/delin-lang/delin/go/delin`) for [Delin](https://delin-lang.github.io/delin/) (`.dln`). Built exclusively on the Go standard library (Go 1.24+). For the standalone `delin` command-line tool, use [rust/delin-cli](../rust/delin-cli).
+Zero-dependency Go library (`github.com/delin-lang/delin/go/delin`) for [Delin](https://delin-lang.github.io/delin/) (`.dln`). Built exclusively on the Go standard library (Go 1.24+), targeting the Delin 0.1.0 specification ([spec/delin.abnf](../spec/delin.abnf)). For the standalone `delin` command-line tool, use [rust/delin-cli](../rust/delin-cli).
 
 ```sh
 go get github.com/delin-lang/delin/go@latest

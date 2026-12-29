@@ -1,6 +1,7 @@
 ; ============================================================================
 ; Delin (.dln) Formal Grammar Specification
 ;
+; Version: 0.1.0
 ; Standard: RFC 5234 Augmented Backus-Naur Form (ABNF)
 ; Encoding: Sequence of Unicode scalar values encoded as UTF-8 (RFC 3629)
 ;
