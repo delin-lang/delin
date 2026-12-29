@@ -1,0 +1,62 @@
+name: Go CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+        go-version: ["1.24", "1.26"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ matrix.go-version }}
+          cache-dependency-path: go/go.mod
+
+      - name: Check formatting
+        working-directory: go
+        shell: bash
+        run: |
+          files=$(gofmt -l .)
+          if [[ -n "$files" ]]; then
+            echo "$files"
+            exit 1
+          fi
+      - run: go vet ./...
+        working-directory: go
+      - run: go test -race ./...
+        if: runner.os == 'Linux'
+        working-directory: go
+      - run: go test ./...
+        if: runner.os == 'Windows'
+        working-directory: go
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: runner.os == 'Linux'
+        with:
+          node-version: "26"
+      - name: Build conformance adapter
+        if: runner.os == 'Linux'
+        run: |
+          bin="${RUNNER_TEMP}/delin-go"
+          trap 'rm -f "$bin"' EXIT
+          (cd go && go build -o "$bin" ./internal/conformance)
+          node conformance/runner.mjs --decoder "$bin to-json" --formatter "$bin fmt" --from-json "$bin from-json"

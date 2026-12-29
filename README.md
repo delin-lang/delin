@@ -4,7 +4,7 @@
 
 # Delin (`.dln`)
 
-**Delin** is a line- and lexical-block-delimited, indentation-insensitive static data notation for configs, schemas, and structured documents, with zero-dependency Rust, Python, and JavaScript implementations, a cross-language conformance suite, TextMate highlighter, and live WebAssembly playground.
+**Delin** is a line- and lexical-block-delimited, indentation-insensitive static data notation for configs, schemas, and structured documents, with zero-dependency Rust, Go, Python, and JavaScript implementations, a cross-language conformance suite, TextMate highlighter, and live WebAssembly playground.
 
 ## Why Delin
 
@@ -132,19 +132,20 @@ clusters: [{
 
 ## Monorepo Layout
 
-| Component                          | Purpose                                                                                                                |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| [spec/delin.abnf](spec/delin.abnf) | Normative RFC 5234 formal grammar and semantic rules for Delin (`.dln`).                                               |
-| [conformance](conformance)         | Cross-language `toml-test`-style conformance fixtures (`valid/`, `invalid/`) and lossless BigInt AST runner.           |
-| [rust/delin](rust/delin)           | Zero-dependency core Rust library (`delin`) with optional `serde` integration.                                         |
-| [rust/delin-cli](rust/delin-cli)   | Single official command-line tool (`delin-cli`) providing the `delin` binary (`check`, `fmt`, `to-json`, `from-json`). |
-| [rust/delin-wasm](rust/delin-wasm) | Zero-dependency WebAssembly bridge (`delin-wasm`) targeting `wasm32-unknown-unknown`.                                  |
-| [python](python)                   | Zero-dependency Python 3.10+ pure library (`delin`) with PEP 561 `py.typed` metadata.                                  |
-| [js](js)                           | Zero-dependency JavaScript/TypeScript ESM pure library (`@delin-lang/delin`).                                          |
+| Component                                  | Purpose                                                                                                                |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| [spec/delin.abnf](spec/delin.abnf)         | Normative RFC 5234 formal grammar and semantic rules for Delin (`.dln`).                                               |
+| [conformance](conformance)                 | Cross-language `toml-test`-style conformance fixtures (`valid/`, `invalid/`) and lossless BigInt AST runner.           |
+| [rust/delin](rust/delin)                   | Zero-dependency core Rust library (`delin`) with optional `serde` integration.                                         |
+| [rust/delin-cli](rust/delin-cli)           | Single official command-line tool (`delin-cli`) providing the `delin` binary (`check`, `fmt`, `to-json`, `from-json`). |
+| [rust/delin-wasm](rust/delin-wasm)         | Zero-dependency WebAssembly bridge (`delin-wasm`) targeting `wasm32-unknown-unknown`.                                  |
+| [go](go)                                   | Zero-dependency Go 1.24+ library (`github.com/delin-lang/delin/go/delin`).                                             |
+| [python](python)                           | Zero-dependency Python 3.10+ pure library (`delin`) with PEP 561 `py.typed` metadata.                                  |
+| [js](js)                                   | Zero-dependency JavaScript/TypeScript ESM pure library (`@delin-lang/delin`).                                          |
 | [editors/vscode](editors/vscode)           | Zero-dependency VS Code / Cursor / Antigravity extension and universal TextMate / Shiki grammar (`source.delin`).      |
 | [editors/tree-sitter](editors/tree-sitter) | Tree-sitter ABI 15 grammar (`tree-sitter-delin`), C99 external scanner, queries, and corpus/conformance tests.         |
 | [website](website)                         | Official static website, interactive format showcases, syntax highlighting anatomy, and live WebAssembly playground.   |
-| [brand](brand)                     | Official SVG brand kit (`logo-*`, `mark-*`, `wordmark-*`, `favicon.svg`) and usage guidelines.                         |
+| [brand](brand)                             | Official SVG brand kit (`logo-*`, `mark-*`, `wordmark-*`, `favicon.svg`) and usage guidelines.                         |
 
 ## Rust Library Usage
 
@@ -202,6 +203,36 @@ fn main() -> delin::Result<()> {
     let text = delin::to_string(&cfg)?;
     assert_eq!(text, "port: 8080\n");
     Ok(())
+}
+```
+
+## Go Library Usage
+
+Add `github.com/delin-lang/delin/go` (Go 1.24+, zero runtime dependencies; see [go/README.md](go/README.md) for `Document` formatting, `Int128`/`Decimal`, and JSON helpers):
+
+```sh
+go get github.com/delin-lang/delin/go@latest
+```
+
+```go
+package main
+
+import (
+	"fmt"
+
+	"github.com/delin-lang/delin/go/delin"
+)
+
+type Config struct {
+	Port int `delin:"port"`
+}
+
+func main() {
+	var cfg Config
+	if err := delin.Unmarshal([]byte("port: 8080\n"), &cfg); err != nil {
+		panic(err)
+	}
+	fmt.Println(cfg.Port)
 }
 ```
 
