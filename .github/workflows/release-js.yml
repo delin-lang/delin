@@ -38,7 +38,7 @@ jobs:
           git fetch --no-tags origin main:refs/remotes/origin/main
           git merge-base --is-ancestor HEAD origin/main
       - run: node --test js/tests/delin.test.mjs
-      - run: node conformance/runner.mjs --decoder "node js/bin/delin.mjs to-json" --formatter "node js/bin/delin.mjs fmt" --from-json "node js/bin/delin.mjs from-json"
+      - run: node conformance/runner.mjs --decoder "node js/tests/_conformance.mjs to-json" --formatter "node js/tests/_conformance.mjs fmt" --from-json "node js/tests/_conformance.mjs from-json"
       - name: Pack dry-run
         working-directory: js
         run: npm pack --dry-run

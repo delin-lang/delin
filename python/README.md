@@ -52,21 +52,4 @@ assert delin.format_json(text) == "port: 8080\nratio: 100.0\n"
 
 `from_json(s)` requires strict JSON. `format_json(s)` converts strict JSON directly to Delin. Pass `pretty=True` to `to_json(obj)` for two-space indentation.
 
-## Command-Line Tool
-
-Run `delin` or `python -m delin` with the same arguments.
-
-```sh
-delin check service.dln
-delin fmt service.dln
-delin fmt --check service.dln worker.dln
-delin fmt --write service.dln worker.dln
-delin to-json --compact service.dln
-delin from-json service.json
-```
-
-Omit the path or use `-` to read standard input. Use `--` before paths starting with a hyphen. Input must be UTF-8. Output uses UTF-8 and LF line endings.
-
-`fmt` writes to standard output by default. `--check` reports files that need formatting. `-w` or `--write` updates files in place and requires file paths. `to-json` indents by default and accepts `-c` or `--compact` for single-line output.
-
-The tool exits with 0 on success, 1 for input, output, or formatting check failures, and 2 for invalid arguments.
+For command-line usage (`check`, `fmt`, `to-json`, `from-json`), use the standalone `delin-cli` tool from the [Delin](https://delin-lang.github.io/delin/) repository.

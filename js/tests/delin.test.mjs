@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 import {
   Decimal, DelinError, MAX_DEPTH, format, formatJson, formatStr, fromJson,
   parse, parseDocument, renderValue, stringify, toJson, toJsonPretty,
@@ -197,37 +195,4 @@ test("block separators and comments never become part of raw text", () => {
   assert.equal(format('"x\\ny" # root'), '"x\\ny" # root\n');
   assert.equal(format('a # key\n: "x\\ny" # value'), 'a: # key\n  "x\\ny" # value\n');
   assert.equal(format("[1 # one\n, # two\n2]"), "[\n  1, # one\n  # two\n  2,\n]\n");
-});
-
-const binary = fileURLToPath(new URL("../bin/delin.mjs", import.meta.url));
-function run(args, input = "", status = 0) {
-  const cwd = existsSync(suite) ? suite : new URL("..", import.meta.url);
-  const result = spawnSync(process.execPath, [binary, ...args], { input, encoding: "utf8", cwd });
-  assert.ifError(result.error);
-  assert.equal(result.status, status, args.join(" ") + "\n" + result.stderr);
-  return result;
-}
-
-test("command-line tool converts files and stdin and reports invalid input", () => {
-  const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-  assert.equal(run(["-V"]).stdout, `delin ${version}\n`);
-  assert.match(run(["fmt", "--help"]).stdout, /delin fmt --check/);
-  assert.equal(run(["to-json", "-c", "-"], "a:9007199254740993").stdout, '{"a":9007199254740993}\n');
-  assert.equal(run(["to-json"], "a:1.0").stdout, '{\n  "a": 1.0\n}\n');
-  assert.equal(run(["from-json"], '{"a":1.0}').stdout, "a: 1.0\n");
-  if (existsSync(suite)) {
-    assert.equal(run(["fmt", "--", "valid/03_root_scalar.dln"]).stdout, '"hello, delin!"\n');
-    run(["fmt", "--check", "valid/03_root_scalar.fmt.dln", "-"], "a: 1\n");
-  }
-  assert.equal(run(["fmt", "--check"], "a:1", 1).stderr, "<stdin>: not formatted\n");
-  assert.match(run(["check", "--", "--missing", "-"], "a:1,a:2", 1).stderr, /--missing:[\s\S]*<stdin>: duplicate key/);
-  run(["check"], Buffer.from([0x22, 0xff, 0x22]), 1);
-  run(["from-json"], "{a:1}", 1);
-});
-
-test("usage errors exit with status 2 before processing any files", () => {
-  for (const args of [[], ["fmt", "-w"], ["fmt", "--write", "-"], ["fmt", "--check", "-w", "x"],
-    ["fmt", "a", "b"], ["to-json", "a", "b"], ["check", "--compact"]]) {
-    run(args, "", 2);
-  }
 });
