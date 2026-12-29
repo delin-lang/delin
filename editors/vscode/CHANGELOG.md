@@ -4,6 +4,10 @@ All significant user-visible changes to the Delin VS Code extension (`delin-lang
 
 ## Unreleased
 
+### Bug fixes
+
+* Align TextMate highlighting rules and `delin-wasm` diagnostics with standalone CR horizontal-whitespace semantics (accepting standalone CR in JSON/horizontal whitespace and rejecting standalone CR in `#` comments and `\\` block strings as `ControlChar`).
+
 ### New features
 
 * Add live `.dln` diagnostics (`DiagnosticCollection`) validating syntax, escapes, numeric bounds, depth limits, duplicate keys, path conflicts, and reopened objects with UTF-16 ranges, related previous-definition locations, and per-document 150ms change debouncing.

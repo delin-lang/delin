@@ -156,3 +156,39 @@ Hugged object array
       (member key: (path (bare_key)) value: (integer)))
     (object
       (member key: (path (bare_key)) value: (array (integer) (integer))))))
+
+==================
+Standalone CR after a comma
+==================
+
+{a: 1,b: 2}
+---
+
+(document
+  (object
+    (member key: (path (bare_key)) value: (integer))
+    (member key: (path (bare_key)) value: (integer))))
+
+==================
+Standalone CR in JSON whitespace
+==================
+
+{"a":1,"b":2}
+---
+
+(document
+  (object
+    (member key: (path (quoted_key (string_content))) value: (integer))
+    (member key: (path (quoted_key (string_content))) value: (integer))))
+
+==================
+Hash in a quoted value and key
+==================
+
+{"color":"#fff", "#key":"x"}
+---
+
+(document
+  (object
+    (member key: (path (quoted_key (string_content))) value: (string (string_content)))
+    (member key: (path (quoted_key (string_content))) value: (string (string_content)))))

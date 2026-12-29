@@ -15,6 +15,7 @@ All significant user-visible changes to the `delin` Rust library crate will be d
 
 ### Bug fixes
 
+* Treat standalone CR (`\r` not followed by `\n`) as horizontal whitespace (`hws-char`) rather than a line break, reserving line breaks for greedy CRLF (`\r\n`) and LF (`\n`). Standalone CR remains valid RFC 8259 JSON whitespace (advancing column by one without incrementing line), cannot separate object members or bound `\\` block strings, and is rejected as `ErrorKind::ControlChar('\r')` inside `#` comments and `\\` block lines with aligned caret diagnostics.
 * Normalize `-0.0` to `0.0` in `Decimal`'s `Display` output so canonical formatting matches `Decimal` equality/hashing and the Python and JavaScript implementations.
 
 ## v0.1.0 (2026-12-28)

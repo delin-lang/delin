@@ -10,9 +10,9 @@ pub type Result<T, E = Error> = core::result::Result<T, E>;
 
 /// A 1-based line/column source location paired with a 0-based UTF-8 byte offset.
 ///
-/// Line numbers increment on `\n` (LF), `\r\n` (CRLF as a single line break),
-/// or standalone `\r` (CR). Column numbers count 1-based Unicode scalar values
-/// (`char`) from the start of the current line.
+/// Line numbers increment on `\n` (LF) and `\r\n` (CRLF as a single line break).
+/// Columns count Unicode scalar values (`char`) from the start of the line,
+/// with standalone `\r` (CR) counting as one column.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Position {
     /// 0-based UTF-8 byte offset from the beginning of the source text.
@@ -161,20 +161,14 @@ impl SnippetLine {
         let mut line_number = 1;
         let mut line_start = 0;
         let line_end = loop {
-            let Some(index) = source[line_start..].find(['\r', '\n']) else {
+            let Some(index) = source[line_start..].find('\n') else {
                 break source.len();
             };
             let end = line_start + index;
-            let next = end
-                + if source[end..].starts_with("\r\n") {
-                    2
-                } else {
-                    1
-                };
-            if start < next {
-                break end;
+            if start <= end {
+                break end - usize::from(source[line_start..end].ends_with('\r'));
             }
-            line_start = next;
+            line_start = end + 1;
             line_number += 1;
         };
 
@@ -185,7 +179,7 @@ impl SnippetLine {
         }
         Self {
             line_number,
-            line_text: source[line_start..line_end].to_owned(),
+            line_text: source[line_start..line_end].replace('\r', " "),
             caret_column: source[line_start..start].chars().count() + 1,
             caret_width: source[start..end].chars().count().max(1),
         }

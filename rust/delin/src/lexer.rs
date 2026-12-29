@@ -36,7 +36,7 @@ pub enum TokenKind<'a> {
     Number(Number),
     /// `#` line comment text (excluding the leading `#` and trailing line break).
     Comment(&'a str),
-    /// Single line break (`\n`, `\r\n`, or standalone `\r`).
+    /// Single line break (\n or \r\n).
     Newline,
     /// End of input.
     Eof,
@@ -78,10 +78,8 @@ impl<'a> Lexer<'a> {
             });
         };
         let kind = match ch {
-            '\n' | '\r' => {
-                self.finish_newline(ch);
-                TokenKind::Newline
-            }
+            '\n' => TokenKind::Newline,
+            '\r' if self.eat('\n') => TokenKind::Newline,
             '{' => TokenKind::LBrace,
             '}' => TokenKind::RBrace,
             '[' => TokenKind::LBracket,
@@ -128,7 +126,7 @@ impl<'a> Lexer<'a> {
     fn bump(&mut self) -> Option<char> {
         let ch = self.peek()?;
         self.pos.offset += ch.len_utf8();
-        if matches!(ch, '\r' | '\n') {
+        if ch == '\n' {
             self.pos.line += 1;
             self.pos.column = 1;
         } else {
@@ -146,21 +144,15 @@ impl<'a> Lexer<'a> {
     }
 
     fn skip_hws(&mut self) {
-        while matches!(self.peek(), Some(' ' | '\t')) {
+        while matches!(self.peek(), Some(' ' | '\t' | '\r')) && !self.rest().starts_with("\r\n") {
             self.bump();
-        }
-    }
-
-    fn finish_newline(&mut self, first: char) {
-        if first == '\r' && self.rest().starts_with('\n') {
-            self.pos.offset += 1;
         }
     }
 
     fn line_text(&mut self) -> Result<&'a str> {
         let start = self.pos.offset;
         while let Some(ch) = self.peek() {
-            if matches!(ch, '\r' | '\n') {
+            if ch == '\n' || self.rest().starts_with("\r\n") {
                 break;
             }
             let pos = self.pos;
@@ -174,11 +166,11 @@ impl<'a> Lexer<'a> {
 
     fn block_string(&mut self) -> Result<String> {
         let mut text = self.line_text()?.to_owned();
-        while let Some(ch) = self.peek() {
+        while self.peek().is_some() {
             // Commit the line break and indentation only for a continuation.
             let mut next = self.clone();
+            next.eat('\r');
             next.bump();
-            next.finish_newline(ch);
             next.skip_hws();
             if !next.eat('\\') || !next.eat('\\') {
                 break;

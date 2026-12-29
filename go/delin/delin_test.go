@@ -209,6 +209,41 @@ func TestInvalidValues(t *testing.T) {
 	}
 }
 
+func TestStandaloneCR(t *testing.T) {
+	for _, parse := range []func([]byte) (Value, error){Parse, ParseJSON} {
+		_, err := parse([]byte("{\"a\":1,\r\"b\":2}"))
+		requireNoError(t, err)
+		_, err = parse([]byte("{\r\n\"a\":1,\r\"a\":2}"))
+		requireKind(t, err, ErrDuplicateKey)
+		var e *Error
+		if !errors.As(err, &e) || e.Span != (Span{10, 13, 2, 8}) ||
+			e.snippet != " at 2:8\n2 | \"a\":1, \"a\":2}\n  |        ^^^" {
+			t.Fatalf("unexpected diagnostic: %v", err)
+		}
+		_, err = parse([]byte("\"a\r\nb\""))
+		requireKind(t, err, ErrControlChar)
+		if !errors.As(err, &e) || e.Span != (Span{2, 3, 1, 3}) {
+			t.Fatalf("unexpected diagnostic: %v", err)
+		}
+	}
+	for src, want := range map[string]Span{
+		"a: 1 # note\rb: 2": {11, 12, 1, 12},
+		"\\\\one\r\\\\two":  {5, 6, 1, 6},
+	} {
+		_, err := Parse([]byte(src))
+		requireKind(t, err, ErrControlChar)
+		var e *Error
+		if !errors.As(err, &e) || e.Span != want || e.Message != "unescaped control character U+000D" {
+			t.Fatalf("unexpected diagnostic: %v", err)
+		}
+	}
+	value, err := Parse([]byte("\\\\one\r\n\r\\\\two"))
+	requireNoError(t, err)
+	if !value.Equal(StringValue("one\ntwo")) {
+		t.Fatalf("unexpected block: %v", value)
+	}
+}
+
 func TestConflictDiagnostics(t *testing.T) {
 	_, err := Parse([]byte("id: 1\r\n  id: 2\nnext: 3"))
 	requireKind(t, err, ErrDuplicateKey)

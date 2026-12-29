@@ -186,3 +186,28 @@ Line break inside quoted string
 a: "first
 second"
 ---
+
+==================
+Standalone CR in a comment
+:error
+==================
+
+a: 1 # noteb: 2
+---
+
+==================
+Standalone CR as a member separator
+:error
+==================
+
+a: 1b: 2
+---
+
+==================
+Standalone CR after whitespace-only block content
+:error
+==================
+
+[
+\\ ,1]
+---

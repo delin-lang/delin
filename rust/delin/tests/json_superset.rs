@@ -8,7 +8,7 @@ fn assert_json(source: &str, expected: Value) {
 }
 
 #[test]
-fn json_documents_accept_all_line_endings_and_decode_surrogate_pairs() {
+fn json_documents_accept_all_whitespace_and_decode_surrogate_pairs() {
     let compact = r#"{"":"\uD83D\uDE00","200":[true,null]}"#;
     let expected = from_json(r#"{"":"😀","200":[true,null]}"#).unwrap();
     let pretty = to_json_pretty(&expected);
@@ -16,10 +16,10 @@ fn json_documents_accept_all_line_endings_and_decode_surrogate_pairs() {
         assert_json(input, expected.clone());
     }
     assert_eq!(parse(&render_value(&expected)), Ok(expected));
-    for newline in ["\r", "\r\n", "\n"] {
+    for ws in [" ", "\t", "\r", "\r\n", "\n"] {
         assert_json(
-            &format!("{{\"a\"{newline}:{newline}1}}"),
-            from_json(r#"{"a":1}"#).unwrap(),
+            &format!("{{\"a\":1,{ws}\"b\":2}}"),
+            from_json(r#"{"a":1,"b":2}"#).unwrap(),
         );
     }
     for input in [r#""\uD800""#, r#""\uDEAD""#, r#""\uD800\u0041""#] {

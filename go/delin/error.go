@@ -15,8 +15,8 @@ const MaxDepth = 128
 // Span describes a half-open source range [Offset, End) in UTF-8 bytes
 // together with the 1-based start line and Unicode scalar (rune) column.
 //
-// Line numbers increment on LF (\n), CRLF (\r\n as a single line break), and
-// standalone CR (\r). A zero Span (Line == 0) indicates that no source
+// LF (\n) and CRLF (\r\n) each advance one line. A standalone CR (\r)
+// counts as one column. A zero Span (Line == 0) indicates that no source
 // location is attached.
 type Span struct {
 	// Offset is the 0-based inclusive start UTF-8 byte offset.
@@ -182,22 +182,27 @@ func (e *Error) at(src string, span Span) *Error {
 }
 
 func snippet(src string, span Span) string {
-	start := strings.LastIndexAny(src[:span.Offset], "\r\n") + 1
+	offset := min(max(span.Offset, 0), len(src))
+	start := strings.LastIndexByte(src[:offset], '\n') + 1
 	end := len(src)
-	if n := strings.IndexAny(src[span.Offset:], "\r\n"); n >= 0 {
-		end = span.Offset + n
+	if n := strings.IndexByte(src[offset:], '\n'); n >= 0 {
+		end = offset + n
+		if end > offset && src[end-1] == '\r' {
+			end--
+		}
 	}
+	text := strings.ReplaceAll(src[start:end], "\r", " ")
 	var b strings.Builder
 	line := strconv.Itoa(span.Line)
-	fmt.Fprintf(&b, " at %s\n%s | %s\n%s | ", span, line, src[start:end], strings.Repeat(" ", len(line)))
-	for _, c := range src[start:span.Offset] {
+	fmt.Fprintf(&b, " at %s\n%s | %s\n%s | ", span, line, text, strings.Repeat(" ", len(line)))
+	for _, c := range src[start:offset] {
 		if c == '\t' {
 			b.WriteByte('\t')
 		} else {
 			b.WriteByte(' ')
 		}
 	}
-	width := utf8.RuneCountInString(src[span.Offset:min(span.End, end)])
+	width := utf8.RuneCountInString(src[offset:max(offset, min(span.End, end))])
 	b.WriteString(strings.Repeat("^", max(1, width)))
 	return b.String()
 }

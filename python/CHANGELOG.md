@@ -4,6 +4,10 @@ All significant user-visible changes to the `delin` Python package will be docum
 
 ## Unreleased
 
+### Bug fixes
+
+* Treat standalone CR (`\r` not followed by `\n`) as horizontal whitespace rather than a line break, reserving line breaks for greedy CRLF (`\r\n`) and LF (`\n`). Standalone CR advances column by one without incrementing line, preserves RFC 8259 JSON whitespace compatibility, cannot separate object members or bound `\\` block strings, and raises `DelinDecodeError` (`ControlChar`, `U+000D`) inside `#` comments and `\\` block lines with aligned diagnostic snippets.
+
 ### Breaking changes
 
 * Remove `Document`, `parse_document`, `format_str`, and `format_json` in favor of the pure data library API (`loads`, `load`, `dumps`, `dump`, `from_json`, `to_json`).

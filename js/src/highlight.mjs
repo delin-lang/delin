@@ -43,15 +43,16 @@ export function tokenizeDelin(source) {
 
   while (i < source.length) {
     const c = source[i];
-    if (c === "\r" || c === "\n") {
-      take(i + (source.startsWith("\r\n", i) ? 2 : 1));
+    if (c === "\n" || source.startsWith("\r\n", i)) {
+      take(i + (c === "\n" ? 1 : 2));
       lineStart = true;
       path.length = 0;
       continue;
     }
-    if (c === " " || c === "\t") {
+    if (c === " " || c === "\t" || c === "\r") {
       let j = i + 1;
-      while (source[j] === " " || source[j] === "\t") j++;
+      while (source[j] === " " || source[j] === "\t"
+        || (source[j] === "\r" && source[j + 1] !== "\n")) j++;
       take(j);
       continue;
     }
@@ -60,6 +61,7 @@ export function tokenizeDelin(source) {
       let j = i;
       while (onLine(j)) j++;
       take(j, c === "#" ? "comment" : lineStart ? "raw" : "illegal");
+      lineStart = false;
       continue;
     }
     lineStart = false;

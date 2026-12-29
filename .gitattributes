@@ -1,2 +1,7 @@
 * text=auto eol=lf
-conformance/valid/15_mixed_line_endings_crlf_and_cr.dln -text
+conformance/valid/15_mixed_line_endings_crlf_and_cr.dln -text -whitespace
+conformance/invalid/36_cr_member_separator.dln -text -whitespace
+conformance/invalid/37_cr_before_block.dln -text -whitespace
+conformance/invalid/38_cr_in_block.dln -text -whitespace
+conformance/invalid/39_cr_before_block_comma.dln -text -whitespace
+conformance/invalid/40_cr_in_comment.dln -text -whitespace
