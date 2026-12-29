@@ -59,4 +59,4 @@ jobs:
           bin="${RUNNER_TEMP}/delin-go"
           trap 'rm -f "$bin"' EXIT
           (cd go && go build -o "$bin" ./internal/conformance)
-          node conformance/runner.mjs --decoder "$bin to-json" --formatter "$bin fmt" --from-json "$bin from-json"
+          node conformance/runner.mjs --decoder "$bin to-json" --from-json "$bin from-json"

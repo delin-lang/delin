@@ -126,26 +126,19 @@ func (l *lexer) control(start Span, r rune) *Error {
 	return newError(ErrControlChar, fmt.Sprintf("unescaped control character U+%04X", r)).at(l.src, l.span(start))
 }
 
-// Accumulate trivia across colons and commas until the parser knows its owner.
-func (l *lexer) next(lastLine int, trivia *[]TriviaItem) (token, error) {
+func (l *lexer) next(lastLine int) (token, error) {
 	for {
 		l.horizontal()
 		start := l.point()
 		switch l.peek() {
 		case '\r', '\n':
-			if start.Line > lastLine {
-				*trivia = append(*trivia, TriviaItem{Kind: TriviaBlankLine})
-			}
 			l.bump()
 		case '#':
 			l.bump()
-			text, err := l.lineText()
-			if err != nil {
+			if _, err := l.lineText(); err != nil {
 				return token{}, err
 			}
 			lastLine = l.line
-			c := Comment{Text: text, Span: l.span(start)}
-			*trivia = append(*trivia, TriviaItem{Kind: TriviaComment, Comment: c})
 		default:
 			return l.scan(start, start.Line > lastLine)
 		}

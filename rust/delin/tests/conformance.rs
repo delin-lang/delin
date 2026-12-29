@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use delin::{format_str, from_json, parse, parse_value, render_value};
+use delin::{from_json, parse, render_value};
 
 fn cases(group: &str) -> Vec<PathBuf> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -31,17 +31,10 @@ fn valid() {
         let case = path.display();
         let dln = read(&path);
         let json = read(&path.with_extension("json"));
-        let formatted = read(&path.with_extension("fmt.dln"));
         let expected = from_json(&json).unwrap_or_else(|err| panic!("{case}: {err}"));
 
-        assert_eq!(parse_value(&dln), Ok(expected.clone()), "{case}");
-        assert_eq!(format_str(&dln), Ok(formatted.clone()), "{case}");
-        assert_eq!(format_str(&formatted), Ok(formatted), "{case}");
-        assert_eq!(
-            parse_value(&render_value(&expected)),
-            Ok(expected),
-            "{case}"
-        );
+        assert_eq!(parse(&dln), Ok(expected.clone()), "{case}");
+        assert_eq!(parse(&render_value(&expected)), Ok(expected), "{case}");
     }
 }
 
@@ -50,10 +43,5 @@ fn invalid() {
     for path in cases("invalid") {
         let dln = read(&path);
         assert!(parse(&dln).is_err(), "parse accepted {}", path.display());
-        assert!(
-            format_str(&dln).is_err(),
-            "format accepted {}",
-            path.display()
-        );
     }
 }

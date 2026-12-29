@@ -12,7 +12,7 @@ import (
 func main() {
 	log.SetFlags(0)
 	if len(os.Args) != 2 {
-		log.Fatal("expected to-json, fmt or from-json")
+		log.Fatal("expected to-json or from-json")
 	}
 	src, err := io.ReadAll(os.Stdin)
 	if err != nil {
@@ -26,8 +26,6 @@ func main() {
 	case "to-json":
 		out, err = delin.ToJSON(src)
 		out = append(out, '\n')
-	case "fmt":
-		out, err = delin.Format(src)
 	case "from-json":
 		out, err = delin.FromJSON(src)
 	default:

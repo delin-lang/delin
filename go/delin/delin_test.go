@@ -178,30 +178,12 @@ func TestObjectOrder(t *testing.T) {
 	}
 }
 
-func TestDocumentSnapshot(t *testing.T) {
-	elems := []Value{Int64Value(1)}
-	obj := NewObject(Entry{"items", ArrayValue(elems)})
-	doc, err := DocumentFromValue(ObjectValue(obj))
-	requireNoError(t, err)
-	before := doc.String()
-	elems[0] = NullValue()
-	obj.Delete("items")
-	copyValue := doc.Value().Clone()
-	copyObj, _ := copyValue.AsObject()
-	copyObj.Set("extra", BoolValue(true))
-	data, err := doc.ToJSON()
-	requireNoError(t, err)
-	if string(data) != "{\"items\":[1]}" || doc.String() != before {
-		t.Errorf("document changed: %s", data)
-	}
-}
-
 func TestInvalidValues(t *testing.T) {
 	deep := NullValue()
 	for range MaxDepth {
 		deep = ArrayValue([]Value{deep})
 	}
-	_, err := deep.Format()
+	_, err := Marshal(deep)
 	requireNoError(t, err)
 	obj := NewObject()
 	obj.Set("self", ObjectValue(obj))
@@ -219,7 +201,7 @@ func TestInvalidValues(t *testing.T) {
 		{StringValue("\xff"), ErrInvalidUTF8}, {ArrayValue([]Value{deep}), ErrDepthLimitExceeded},
 		{ObjectValue(obj), ErrUnsupportedType}, {arr[0], ErrUnsupportedType},
 	} {
-		_, err := tc.v.Format()
+		_, err := Marshal(tc.v)
 		requireKind(t, err, tc.want)
 		if got := tc.v.String(); got != "<delin: "+err.Error()+">" {
 			t.Errorf("String = %q", got)

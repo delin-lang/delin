@@ -20,6 +20,7 @@ run = [
   "cd go && go vet ./...",
   "taplo fmt --check",
   "typos",
+  "cargo build --manifest-path rust/Cargo.toml -p delin-wasm --target wasm32-unknown-unknown --release",
   "node --test editors/vscode/tests/*.test.mjs",
 ]
 
@@ -27,17 +28,17 @@ run = [
 run = [
   "cargo test --manifest-path rust/Cargo.toml --workspace --all-features",
   "cargo build --manifest-path rust/Cargo.toml --release -p delin-cli",
-  'node conformance/runner.mjs --decoder "./rust/target/release/delin to-json" --formatter "./rust/target/release/delin fmt" --from-json "./rust/target/release/delin from-json"',
+  'node conformance/runner.mjs --decoder "./rust/target/release/delin to-json" --from-json "./rust/target/release/delin from-json"',
   "PYTHONPATH=python/src python3 -m unittest discover -s python/tests -v",
-  'PYTHONPATH=python/src node conformance/runner.mjs --decoder "python3 python/tests/_conformance.py to-json" --formatter "python3 python/tests/_conformance.py fmt" --from-json "python3 python/tests/_conformance.py from-json"',
+  'PYTHONPATH=python/src node conformance/runner.mjs --decoder "python3 python/tests/_conformance.py to-json" --from-json "python3 python/tests/_conformance.py from-json"',
   "node --test js/tests/delin.test.mjs",
-  'node conformance/runner.mjs --decoder "node js/tests/_conformance.mjs to-json" --formatter "node js/tests/_conformance.mjs fmt" --from-json "node js/tests/_conformance.mjs from-json"',
+  'node conformance/runner.mjs --decoder "node js/tests/_conformance.mjs to-json" --from-json "node js/tests/_conformance.mjs from-json"',
   "cd go && go test -race ./...",
   '''
   set -e
   bin=$(mktemp "${TMPDIR:-/tmp}/delin-go.XXXXXXXX")
   trap 'rm -f "$bin"' EXIT
   (cd go && go build -o "$bin" ./internal/conformance)
-  node conformance/runner.mjs --decoder "$bin to-json" --formatter "$bin fmt" --from-json "$bin from-json"
+  node conformance/runner.mjs --decoder "$bin to-json" --from-json "$bin from-json"
   ''',
 ]

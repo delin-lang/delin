@@ -2,18 +2,17 @@
 //!
 //! Provides:
 //! - [`serde::Serialize`] implementations for [`Decimal`], [`Number`], [`Object`],
-//!   [`Value`], and [`Document`] (note [`crate::value::Array`] is `Vec<Value>`,
+//!   and [`Value`] (note [`crate::value::Array`] is `Vec<Value>`,
 //!   which implements `Serialize` automatically).
 //! - [`ValueSerializer`] (`T -> Value`) supporting lossless `i128`/`i64`/`u64`
 //!   and finite `Decimal(f64)`.
-//! - [`to_value`] and [`to_string`] (via [`to_value`] + [`crate::render::render_value`]).
+//! - [`to_value`] and [`to_string`] (via [`to_value`] + [`crate::render_value`]).
 
 use std::collections::HashSet;
 use std::fmt;
 
 use serde::ser::{self, Serialize};
 
-use crate::doc::Document;
 use crate::error::{Error, ErrorKind, MAX_DEPTH, Result};
 use crate::value::{Decimal, Number, Object, Value};
 
@@ -82,15 +81,6 @@ impl Serialize for Value {
     }
 }
 
-impl Serialize for Document {
-    fn serialize<S>(&self, serializer: S) -> core::result::Result<S::Ok, S::Error>
-    where
-        S: ser::Serializer,
-    {
-        self.value().serialize(serializer)
-    }
-}
-
 /// Converts any [`Serialize`] value into a Delin [`Value`].
 pub fn to_value<T>(value: &T) -> Result<Value>
 where
@@ -122,7 +112,7 @@ fn check_depth(value: &Value, depth: usize) -> Result<()> {
 }
 
 /// Serializes any [`Serialize`] value into a canonically formatted `.dln` string
-/// by converting to [`Value`] via [`to_value`] and rendering via [`crate::render::render_value`].
+/// by converting to [`Value`] via [`to_value`] and rendering via [`crate::render_value`].
 pub fn to_string<T>(value: &T) -> Result<String>
 where
     T: Serialize + ?Sized,

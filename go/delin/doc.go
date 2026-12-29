@@ -1,5 +1,5 @@
-// Package delin implements a zero-dependency parser, canonical formatter,
-// JSON converter, and Go struct encoder/decoder for Delin (.dln).
+// Package delin implements a zero-dependency parser, JSON converter, and Go
+// struct encoder/decoder for Delin (.dln).
 //
 // Delin is a line- and lexical-block-delimited, human-friendly static data
 // notation that is a 100% strict syntactic superset of RFC 8259 JSON, paired
@@ -20,8 +20,6 @@
 //   - For lossless dynamic inspection or manipulation of parsed data, use
 //     [Parse] to obtain a semantic [Value] (and [UnmarshalValue] / [MarshalValue]
 //     to bridge between [Value] and Go types).
-//   - For comment-, blank-line-, and path-folding-preserving formatting or
-//     tooling, use [ParseDocument] and [Format].
 //   - For RFC 8259 JSON interoperability, use [ToJSON], [ToJSONIndent],
 //     [ParseJSON], and [FromJSON].
 //

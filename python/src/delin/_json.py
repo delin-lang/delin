@@ -10,7 +10,7 @@ from ._parser import Parser
 
 def from_json(s: str) -> Any:
     """Decode strict JSON subject to Delin's key, Unicode, depth and number limits."""
-    return Parser(s, strict=True).parse().value
+    return Parser(s, strict=True).parse()
 
 
 def quote(text: str) -> str:

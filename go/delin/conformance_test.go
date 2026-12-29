@@ -1,7 +1,6 @@
 package delin
 
 import (
-	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
@@ -32,12 +31,6 @@ func TestInvalidFixtures(t *testing.T) {
 			if _, err := Parse(src); err == nil {
 				t.Error("Parse accepted invalid input")
 			}
-			if _, err := ParseDocument(src); err == nil {
-				t.Error("ParseDocument accepted invalid input")
-			}
-			if _, err := Format(src); err == nil {
-				t.Error("Format accepted invalid input")
-			}
 		})
 	}
 }
@@ -50,23 +43,8 @@ func TestValidFixtures(t *testing.T) {
 		base := strings.TrimSuffix(path, ".dln")
 		t.Run(filepath.Base(base), func(t *testing.T) {
 			src := fixture(t, path)
-			doc, err := ParseDocument(src)
+			val, err := Parse(src)
 			requireNoError(t, err)
-			val := doc.Value()
-			formatted := doc.Format()
-			if want := fixture(t, base+".fmt.dln"); !bytes.Equal(formatted, want) {
-				t.Errorf("Format = %q, want %q", formatted, want)
-			}
-			again, err := Format(formatted)
-			requireNoError(t, err)
-			if !bytes.Equal(again, formatted) {
-				t.Errorf("second format changed output to %q", again)
-			}
-			parsed, err := Parse(formatted)
-			requireNoError(t, err)
-			if !parsed.Equal(val) {
-				t.Error("formatting changed the value")
-			}
 
 			expected := fixture(t, base+".json")
 			encoded, err := ToJSON(src)

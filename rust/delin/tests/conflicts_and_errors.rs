@@ -1,4 +1,4 @@
-use delin::{Error, ErrorKind, Position, Span, from_json, parse, parse_value};
+use delin::{Error, ErrorKind, Position, Span, from_json, parse};
 
 #[test]
 fn error_is_pointer_sized() {
@@ -78,7 +78,7 @@ fn conflicts_point_to_both_colliding_segments() {
 #[test]
 fn explicit_object_has_its_own_folding_scope() {
     assert_eq!(
-        parse_value(r#"server: { http.port: 80, http.host: "x" }"#).unwrap(),
+        parse(r#"server: { http.port: 80, http.host: "x" }"#).unwrap(),
         from_json(r#"{"server":{"http":{"port":80,"host":"x"}}}"#).unwrap()
     );
 }

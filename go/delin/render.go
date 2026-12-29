@@ -7,47 +7,17 @@ import (
 	"unicode/utf8"
 )
 
-// Format parses Delin (.dln) bytes and renders them into canonical, idempotent
-// Delin bytes while preserving # comments, intentional blank lines (collapsing
-// consecutive blank lines to at most one), implicit root layout, \\ block
-// strings, and folded dotted key paths.
-//
-// Formatting any valid Delin document twice produces byte-for-byte identical
-// output, and re-parsing the formatted output produces an equal [Value].
-func Format(data []byte) ([]byte, error) {
-	doc, err := ParseDocument(data)
-	if err != nil {
-		return nil, err
-	}
-	return doc.Format(), nil
-}
-
-func renderDocument(doc *Document) []byte {
+func renderValue(v Value) []byte {
 	var out renderer
-	if doc.implicitRoot {
-		if len(doc.root.Entries) == 0 && len(doc.root.TrailingTrivia) == 0 && !hasComments(doc.trailingTrivia) {
-			return []byte{}
-		}
-		out.entries(doc.root, 0)
+	if v.kind == KindObject && v.obj.Len() > 0 {
+		out.entries(v.obj, 0)
+	} else if v.kind == KindString && canBlock(v.str) {
+		out.block(v.str, 0)
 	} else {
-		out.trivia(doc.leadingTrivia, 0)
-		if useBlock(doc.root, doc.trailingComment) {
-			out.block(doc.root.Str, 0)
-		} else {
-			out.node(doc.root, 0, 0)
-			out.comment(doc.trailingComment)
-			out.WriteByte('\n')
-		}
+		out.node(v, 0, 0)
+		out.WriteByte('\n')
 	}
-	out.trivia(doc.trailingTrivia, 0)
 	return out.Bytes()
-}
-
-func renderValue(v Value) ([]byte, error) {
-	if err := v.validate(); err != nil {
-		return nil, err
-	}
-	return renderDocument(documentFor(v)), nil
 }
 
 const maxInlineWidth = 80
@@ -58,46 +28,36 @@ func (out *renderer) spaces(n int) {
 	out.WriteString(strings.Repeat(" ", n))
 }
 
-func (out *renderer) trivia(items []TriviaItem, indent int) {
-	blank := false
-	for _, item := range items {
-		if item.Kind == TriviaBlankLine {
-			if !blank {
-				out.WriteByte('\n')
-			}
-			blank = true
-			continue
+func isValidBareKey(s string) bool {
+	if s == "" || !isKeyStart(rune(s[0])) {
+		return false
+	}
+	for _, r := range s[1:] {
+		if !isKeyChar(r) {
+			return false
 		}
-		out.spaces(indent)
-		out.WriteByte('#')
-		out.WriteString(item.Comment.Text)
-		out.WriteByte('\n')
-		blank = false
+	}
+	return true
+}
+
+func (out *renderer) key(key string) {
+	if isValidBareKey(key) {
+		out.WriteString(key)
+	} else {
+		writeQuoted(&out.Buffer, key)
 	}
 }
 
-func (out *renderer) comment(c *Comment) {
-	if c != nil {
-		out.WriteString(" #")
-		out.WriteString(c.Text)
+func canBlock(s string) bool {
+	if !strings.Contains(s, "\n") {
+		return false
 	}
-}
-
-func (out *renderer) path(path KeyPath) {
-	for i, seg := range path.Segments {
-		if i > 0 {
-			out.WriteByte('.')
-		}
-		if IsValidBareKey(seg.Name) {
-			out.WriteString(seg.Name)
-		} else {
-			writeQuoted(&out.Buffer, seg.Name)
+	for _, r := range s {
+		if r != '\n' && !isLineChar(r) {
+			return false
 		}
 	}
-}
-
-func useBlock(n *DocNode, comment *Comment) bool {
-	return n.Kind == KindString && comment == nil && canBlock(n.Str, n.Style)
+	return true
 }
 
 func (out *renderer) block(s string, indent int) {
@@ -109,58 +69,44 @@ func (out *renderer) block(s string, indent int) {
 	}
 }
 
-func (out *renderer) entries(n *DocNode, indent int) {
-	for _, e := range n.Entries {
-		out.trivia(e.LeadingTrivia, indent)
+func (out *renderer) entries(obj *Object, indent int) {
+	for _, e := range obj.entries {
 		out.spaces(indent)
 		start := out.Len()
-		out.path(e.Path)
+		out.key(e.Key)
 		out.WriteByte(':')
-		trivia := e.PostColonTrivia
-		block := useBlock(e.Value, e.TrailingComment)
-		if len(trivia) > 0 || block {
-			if len(trivia) > 0 && trivia[0].Kind == TriviaComment {
-				out.comment(&trivia[0].Comment)
-				trivia = trivia[1:]
-			}
+		if e.Value.kind == KindString && canBlock(e.Value.str) {
 			out.WriteByte('\n')
-			out.trivia(trivia, indent+2)
-			if block {
-				out.block(e.Value.Str, indent+2)
-				continue
-			}
-			out.spaces(indent + 2)
-			out.node(e.Value, indent+2, indent+2)
-		} else {
-			out.WriteByte(' ')
-			prefix := indent + utf8.RuneCount(out.Bytes()[start:])
-			out.node(e.Value, indent, prefix)
+			out.block(e.Value.str, indent+2)
+			continue
 		}
-		out.comment(e.TrailingComment)
+		out.WriteByte(' ')
+		prefix := indent + utf8.RuneCount(out.Bytes()[start:])
+		out.node(e.Value, indent, prefix)
 		out.WriteByte('\n')
 	}
-	out.trivia(n.TrailingTrivia, indent)
 }
 
-func (out *renderer) leaf(n *DocNode) bool {
-	switch n.Kind {
+func (out *renderer) leaf(v Value) bool {
+	switch v.kind {
 	case KindNull:
 		out.WriteString("null")
 	case KindBool:
-		out.WriteString(strconv.FormatBool(n.Bool))
+		out.WriteString(strconv.FormatBool(v.num.lo != 0))
 	case KindInt:
-		out.WriteString(n.Int.String())
+		out.WriteString(v.num.String())
 	case KindFloat:
-		out.WriteString(n.Float.String())
+		d, _ := v.AsDecimal()
+		out.WriteString(d.String())
 	case KindString:
-		writeQuoted(&out.Buffer, n.Str)
+		writeQuoted(&out.Buffer, v.str)
 	case KindObject:
-		if len(n.Entries) > 0 || len(n.TrailingTrivia) > 0 {
+		if v.obj.Len() > 0 {
 			return false
 		}
 		out.WriteString("{}")
 	case KindArray:
-		if len(n.Elements) > 0 || len(n.TrailingTrivia) > 0 {
+		if len(v.arr) > 0 {
 			return false
 		}
 		out.WriteString("[]")
@@ -170,28 +116,25 @@ func (out *renderer) leaf(n *DocNode) bool {
 
 // Try a single line in a separate buffer so a failed layout leaves no
 // partial output. Only the outermost object's width needs to be checked.
-func inline(n *DocNode, prefix int) []byte {
+func inline(v Value, prefix int) []byte {
 	var line renderer
-	if !line.flat(n, true) || prefix+utf8.RuneCount(line.Bytes()) > maxInlineWidth {
+	if !line.flat(v, true) || prefix+utf8.RuneCount(line.Bytes()) > maxInlineWidth {
 		return nil
 	}
 	return line.Bytes()
 }
 
-func (out *renderer) flat(n *DocNode, allowObject bool) bool {
-	if len(n.TrailingTrivia) > 0 {
-		return false
-	}
-	if n.Kind == KindArray {
+func (out *renderer) flat(v Value, allowObject bool) bool {
+	if v.kind == KindArray {
 		out.WriteByte('[')
-		for i, elem := range n.Elements {
-			if len(elem.LeadingTrivia) > 0 || elem.TrailingComment != nil || useBlock(elem.Value, nil) {
+		for i, elem := range v.arr {
+			if elem.kind == KindString && canBlock(elem.str) {
 				return false
 			}
 			if i > 0 {
 				out.WriteString(", ")
 			}
-			if !out.leaf(elem.Value) {
+			if !out.leaf(elem) {
 				return false
 			}
 		}
@@ -199,19 +142,19 @@ func (out *renderer) flat(n *DocNode, allowObject bool) bool {
 		return true
 	}
 	out.WriteString("{ ")
-	for i, e := range n.Entries {
-		if len(e.LeadingTrivia) > 0 || len(e.PostColonTrivia) > 0 || e.TrailingComment != nil || useBlock(e.Value, nil) {
+	for i, e := range v.obj.entries {
+		if e.Value.kind == KindString && canBlock(e.Value.str) {
 			return false
 		}
 		if i > 0 {
 			out.WriteString(", ")
 		}
-		out.path(e.Path)
+		out.key(e.Key)
 		out.WriteString(": ")
 		if out.leaf(e.Value) {
 			continue
 		}
-		if e.Value.Kind == KindObject && !allowObject {
+		if e.Value.kind == KindObject && !allowObject {
 			return false
 		}
 		if !out.flat(e.Value, false) {
@@ -222,69 +165,63 @@ func (out *renderer) flat(n *DocNode, allowObject bool) bool {
 	return true
 }
 
-func (out *renderer) node(n *DocNode, indent, prefix int) {
-	if out.leaf(n) {
+func (out *renderer) node(v Value, indent, prefix int) {
+	if out.leaf(v) {
 		return
 	}
-	if line := inline(n, prefix); line != nil {
+	if line := inline(v, prefix); line != nil {
 		out.Write(line)
 		return
 	}
-	if n.Kind == KindObject {
+	if v.kind == KindObject {
 		out.WriteString("{\n")
-		out.entries(n, indent+2)
+		out.entries(v.obj, indent+2)
 		out.spaces(indent)
 		out.WriteByte('}')
 		return
 	}
-	out.array(n, indent)
+	out.array(v, indent)
 }
 
-func hug(n *DocNode, elementIndent int) bool {
-	if len(n.TrailingTrivia) > 0 {
-		return false
-	}
-	for _, elem := range n.Elements {
-		if len(elem.LeadingTrivia) > 0 || elem.TrailingComment != nil || elem.Value.Kind != KindObject || len(elem.Value.Entries) == 0 || inline(elem.Value, elementIndent) != nil {
+func hug(v Value, elementIndent int) bool {
+	for _, elem := range v.arr {
+		if elem.kind != KindObject || elem.obj.Len() == 0 || inline(elem, elementIndent) != nil {
 			return false
 		}
 	}
 	return true
 }
 
-func (out *renderer) array(n *DocNode, indent int) {
+func (out *renderer) array(v Value, indent int) {
 	childIndent := indent + 2
-	if hug(n, childIndent) {
+	if hug(v, childIndent) {
 		out.WriteString("[{")
-		for i, elem := range n.Elements {
+		for i, elem := range v.arr {
 			if i > 0 {
 				out.WriteString("}, {")
 			}
 			out.WriteByte('\n')
-			out.entries(elem.Value, childIndent)
+			out.entries(elem.obj, childIndent)
 			out.spaces(indent)
 		}
 		out.WriteString("}]")
 		return
 	}
 	out.WriteString("[\n")
-	for i, elem := range n.Elements {
-		out.trivia(elem.LeadingTrivia, childIndent)
-		if useBlock(elem.Value, elem.TrailingComment) {
-			out.block(elem.Value.Str, childIndent)
-			if i+1 < len(n.Elements) {
+	for i, elem := range v.arr {
+		if elem.kind == KindString && canBlock(elem.str) {
+			out.block(elem.str, childIndent)
+			if i+1 < len(v.arr) {
 				out.spaces(childIndent)
 				out.WriteString(",\n")
 			}
 		} else {
 			out.spaces(childIndent)
-			out.node(elem.Value, childIndent, childIndent)
+			out.node(elem, childIndent, childIndent)
 			out.WriteByte(',')
-			out.comment(elem.TrailingComment)
 			out.WriteByte('\n')
 		}
 	}
-	out.trivia(n.TrailingTrivia, childIndent)
 	out.spaces(indent)
 	out.WriteByte(']')
 }

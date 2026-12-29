@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 function usage() {
-  console.error('Usage: runner.mjs --decoder "<cmd>" [--formatter "<cmd>"] [--from-json "<cmd>"] [--suite <dir>]');
+  console.error('Usage: runner.mjs --decoder "<cmd>" [--from-json "<cmd>"] [--suite <dir>]');
   process.exit(2);
 }
 
@@ -13,13 +13,12 @@ const options = new Map();
 for (let i = 2; i < process.argv.length; i += 2) {
   const flag = process.argv[i];
   const arg = process.argv[i + 1];
-  if (!["--decoder", "--formatter", "--from-json", "--suite"].includes(flag)
+  if (!["--decoder", "--from-json", "--suite"].includes(flag)
       || !arg?.trim() || arg.startsWith("--")) usage();
   options.set(flag, arg);
 }
 const decoder = options.get("--decoder");
 if (!decoder) usage();
-const formatter = options.get("--formatter");
 const fromJson = options.get("--from-json");
 const suite = options.get("--suite") ?? dirname(fileURLToPath(import.meta.url));
 
@@ -134,11 +133,6 @@ function checkValid(base, input, check) {
   check("decoder", () => {
     if (!equal(parseJson(run(decoder, input)), expected)) throw new Error("value mismatch");
   });
-  if (formatter) check("formatter", () => {
-    const formatted = run(formatter, input);
-    if (run(formatter, formatted) !== formatted) throw new Error("formatting is not idempotent");
-    if (formatted !== readFileSync(base + ".fmt.dln", "utf8")) throw new Error("format mismatch");
-  });
   if (fromJson) check("from-json", () => {
     const output = run(fromJson, json);
     if (!equal(parseJson(run(decoder, output)), expected)) throw new Error("JSON round-trip mismatch");
@@ -150,7 +144,7 @@ let failed = 0;
 for (const group of ["valid", "invalid"]) {
   const dir = join(suite, group);
   const stems = readdirSync(dir)
-    .filter(name => name.endsWith(".dln") && (group === "invalid" || !name.endsWith(".fmt.dln")))
+    .filter(name => name.endsWith(".dln"))
     .map(name => name.slice(0, -4))
     .sort();
   for (const stem of stems) {
@@ -169,7 +163,6 @@ for (const group of ["valid", "invalid"]) {
         checkValid(base, input, check);
       } else {
         check("decoder", () => run(decoder, input, true));
-        if (formatter) check("formatter", () => run(formatter, input, true));
       }
     } catch (error) {
       errors.push(error.message);

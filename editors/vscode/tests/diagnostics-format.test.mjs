@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { activate } from "../extension.js";
-import { renderBundle } from "../scripts/bundle.mjs";
 
 const EndOfLine = { LF: 1, CRLF: 2 };
 
@@ -29,16 +28,17 @@ function range(line, character, endLine, endCharacter) {
   return { start: { line, character }, end: { line: endLine, character: endCharacter } };
 }
 
-function start(...textDocuments) {
+function mockExtension(...textDocuments) {
   const diagnostics = new Map();
   const deleteCalls = [];
-  const context = { subscriptions: [] };
+  const context = { subscriptions: [], extensionUri: new URL("../", import.meta.url) };
   const events = {};
   const listen = name => callback => {
     events[name] = callback;
     return { dispose() { delete events[name]; } };
   };
-  activate(context, {
+  const mockVscode = {
+    Uri: { joinPath: (base, path) => new URL(path, base) },
     EndOfLine,
     DiagnosticSeverity: { Error: 0 },
     Range: function (start, end) { return { start, end }; },
@@ -65,6 +65,12 @@ function start(...textDocuments) {
       },
     },
     workspace: {
+      fs: {
+        async readFile(uri) {
+          assert.equal(uri.href, new URL("delin_wasm.wasm", context.extensionUri).href);
+          return readFileSync(new URL("../../../rust/target/wasm32-unknown-unknown/release/delin_wasm.wasm", import.meta.url));
+        },
+      },
       textDocuments,
       onDidOpenTextDocument: listen("open"),
       onDidChangeTextDocument: listen("change"),
@@ -72,8 +78,10 @@ function start(...textDocuments) {
       onDidCloseTextDocument: listen("close"),
     },
     commands: { registerCommand: (name, callback) => listen(name)(callback) },
-  });
+  };
   return {
+    context,
+    mockVscode,
     events,
     deleteCalls,
     issues: doc => diagnostics.get(doc.uri.toString()),
@@ -83,14 +91,75 @@ function start(...textDocuments) {
   };
 }
 
-test("the checked-in extension matches the bundle sources", () => {
-  assert.equal(readFileSync(new URL("../extension.js", import.meta.url), "utf8"), renderBundle());
+async function start(...textDocuments) {
+  const { context, mockVscode, ...state } = mockExtension(...textDocuments);
+  await activate(context, mockVscode);
+  return state;
+}
+
+test("the Desktop and Web entrypoint loads no Node builtins or relative modules", () => {
+  const source = readFileSync(new URL("../extension.js", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /node:|require\s*\(\s*["']\.\.?\//);
 });
 
-test("activation checks only Delin documents and maps both duplicate spans in UTF-16", () => {
+test("block commands register synchronously and survive a failed WASM load", async () => {
+  const { context, mockVscode, events } = mockExtension();
+  const failure = new Error("missing WASM");
+  mockVscode.workspace.fs.readFile = async () => { throw failure; };
+  const activation = activate(context, mockVscode);
+  const commands = ["delin.pasteAsBlockString", "delin.toggleBlockString"];
+  assert.deepEqual(Object.keys(events).sort(), commands);
+  await assert.rejects(activation, failure);
+  assert.deepEqual(Object.keys(events).sort(), commands);
+});
+
+test("disposal during WASM loading prevents late registrations and validation", async () => {
+  const doc = document("a: ]");
+  const { context, mockVscode, events, dispose } = mockExtension(doc);
+  const activation = activate(context, mockVscode);
+  dispose();
+  await activation;
+  assert.deepEqual(events, {});
+  assert.equal(doc.reads, 0);
+});
+
+test("lone surrogates have precise UTF-16 diagnostics and cannot be formatted", async () => {
+  const { events, issues } = await start();
+  for (const [text, expected] of [
+    ['a: "😀"\nb: "\uDC00"', range(1, 4, 1, 5)],
+    ["\uD800", range(0, 0, 0, 1)],
+    ['a:"😀\uD800"', range(0, 5, 0, 6)],
+  ]) {
+    const doc = document(text);
+    events.open(doc);
+    assert.deepEqual(issues(doc), [{
+      range: expected, message: "unpaired surrogate", severity: 0, source: "delin", code: "UnexpectedChar",
+    }]);
+    assert.deepEqual(events.format(doc), []);
+  }
+});
+
+test("diagnostics and formatting survive WASM memory growth and subsequent calls", async () => {
+  const { events, issues } = await start();
+  const value = "x".repeat(128 * 1024);
+  const doc = document('a:"' + value + '"\nb: ]');
+  events.open(doc);
+  assert.deepEqual(issues(doc)[0].range, range(1, 3, 1, 4));
+  doc.text = 'a:"' + value + '"';
+  events.save(doc);
+  assert.equal(issues(doc), undefined);
+  assert.equal(events.format(doc)[0].newText, 'a: "' + value + '"\n');
+  doc.text = "a: ]";
+  events.save(doc);
+  assert.equal(issues(doc)[0].code, "Syntax");
+  assert.equal(events.format(document("b:1"))[0].newText, "b: 1\n");
+  assert.deepEqual(events.format(document("")), []);
+});
+
+test("activation checks only Delin documents and maps both duplicate spans in UTF-16", async () => {
   const doc = document('"😀".key: 1\r\n"😀".key: 2');
   const other = document("a: ]", "other.txt", "plaintext");
-  const { issues } = start(doc, other);
+  const { issues } = await start(doc, other);
   assert.equal(other.reads, 0);
   assert.equal(issues(other), undefined);
   assert.deepEqual(issues(doc), [{
@@ -106,8 +175,8 @@ test("activation checks only Delin documents and maps both duplicate spans in UT
   }]);
 });
 
-test("opening a document maps parser spans including CJK, astral characters and EOF", () => {
-  const { events, issues } = start();
+test("opening a document maps parser spans including CJK, astral characters and EOF", async () => {
+  const { events, issues } = await start();
   for (const [text, code, expected] of [
     ["a: ]", "Syntax", range(0, 3, 0, 4)],
     ['a: 1\r\n"中😀": 😀', "UnexpectedChar", range(1, 7, 1, 9)],
@@ -127,9 +196,9 @@ test("opening a document maps parser spans including CJK, astral characters and 
   }
 });
 
-test("changes debounce independently by URI and read the latest text once", t => {
+test("changes debounce independently by URI and read the latest text once", async t => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const { events, issues } = start();
+  const { events, issues } = await start();
   const a = document("a: 1");
   const b = document("b: ]", "b.dln");
   events.change({ document: a });
@@ -148,10 +217,10 @@ test("changes debounce independently by URI and read the latest text once", t =>
   assert.equal(latest.reads, 1);
 });
 
-test("save validates immediately and close cancels work and removes diagnostics", t => {
+test("save validates immediately and close cancels work and removes diagnostics", async t => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const doc = document("a: ");
-  const { events, issues } = start(doc);
+  const { events, issues } = await start(doc);
   doc.text = "a: 1";
   events.change({ document: doc });
   events.save(doc);
@@ -168,9 +237,9 @@ test("save validates immediately and close cancels work and removes diagnostics"
   assert.equal(doc.reads, 3);
 });
 
-test("plaintext document events never delete absent diagnostics", () => {
+test("plaintext document events never delete absent diagnostics", async () => {
   const doc = document("a: ]", "other.txt", "plaintext");
-  const { events, deleteCalls } = start();
+  const { events, deleteCalls } = await start();
   events.open(doc);
   events.change({ document: doc });
   events.save(doc);
@@ -178,11 +247,11 @@ test("plaintext document events never delete absent diagnostics", () => {
   assert.deepEqual(deleteCalls, []);
 });
 
-test("switching languages clears diagnostics and cancels pending validation", t => {
+test("switching languages clears diagnostics and cancels pending validation", async t => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   for (const event of ["open", "change", "save"]) {
     const doc = document("a: ]");
-    const { events, issues, deleteCalls } = start(doc);
+    const { events, issues, deleteCalls } = await start(doc);
     events.change({ document: doc });
     doc.languageId = "plaintext";
     events[event](event === "change" ? { document: doc } : doc);
@@ -193,11 +262,11 @@ test("switching languages clears diagnostics and cancels pending validation", t 
   }
 });
 
-test("disposing subscriptions cancels all timers and releases registrations", t => {
+test("disposing subscriptions cancels all timers and releases registrations", async t => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const a = document("a: ]");
   const b = document("b: ]", "b.dln");
-  const { events, issues, dispose } = start(a, b);
+  const { events, issues, dispose } = await start(a, b);
   events.change({ document: a });
   events.change({ document: b });
   dispose();
@@ -209,8 +278,8 @@ test("disposing subscriptions cancels all timers and releases registrations", t 
   assert.equal(b.reads, 1);
 });
 
-test("formatting replaces the whole document once and preserves line endings", () => {
-  const { events } = start();
+test("formatting replaces the whole document once and preserves line endings", async () => {
+  const { events } = await start();
   for (const eol of ["\n", "\r\n"]) {
     const doc = document("a:1" + eol + "b:2");
     const newText = "a: 1" + eol + "b: 2" + eol;

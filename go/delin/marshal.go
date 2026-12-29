@@ -26,8 +26,6 @@ type Marshaler interface {
 // Encoding precedence:
 //  1. Built-in Delin types ([Value], [*Object], [Int128], [Decimal]) and
 //     [*math/big.Int] (encoded as exact KindInt within Int128 bounds).
-//     To format a [*Document] preserving comments and folded paths, call
-//     [Document.Format] directly.
 //  2. Types implementing [Marshaler].
 //  3. Types implementing encoding.TextMarshaler (encoded as KindString).
 //  4. Standard Go reflection rules for pointers, interfaces, structs, maps,
@@ -53,7 +51,7 @@ func Marshal(v any) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return val.Format()
+	return renderValue(val), nil
 }
 
 // MarshalValue converts a Go value into a semantic [Value] using the same

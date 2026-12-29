@@ -58,7 +58,7 @@ func (s Span) String() string {
 	return strconv.Itoa(s.Line) + ":" + strconv.Itoa(s.Column)
 }
 
-// ErrorKind categorizes errors raised during parsing, formatting, JSON
+// ErrorKind categorizes errors raised during parsing, JSON
 // conversion, or Go value marshaling/unmarshaling.
 //
 // ErrorKind implements error so callers can match categories either by
@@ -112,7 +112,7 @@ func (k ErrorKind) Error() string {
 	return string(k)
 }
 
-// Error is a structured diagnostic error returned by Delin parsing, formatting,
+// Error is a structured diagnostic error returned by Delin parsing,
 // JSON conversion, and marshaling/unmarshaling operations.
 //
 // When created from source text, Error extracts single-line caret snippets at

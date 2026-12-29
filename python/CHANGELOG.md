@@ -4,6 +4,10 @@ All significant user-visible changes to the `delin` Python package will be docum
 
 ## Unreleased
 
+### Breaking changes
+
+* Remove `Document`, `parse_document`, `format_str`, and `format_json` in favor of the pure data library API (`loads`, `load`, `dumps`, `dump`, `from_json`, `to_json`).
+
 ### Notable changes
 
 * Remove the bundled `delin` console script and `delin.__main__` entrypoint (`python -m delin`) in favor of the standalone Rust `delin-cli` command-line tool.

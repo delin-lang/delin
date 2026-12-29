@@ -2,6 +2,7 @@ import io
 import math
 import pickle
 import unittest
+from enum import Enum
 from pathlib import Path
 
 import delin
@@ -58,7 +59,7 @@ class Values(unittest.TestCase):
             source = '{"":' + newline + r'"\uD83D\uDE00","ratio":3.0}'
             for decode in (delin.loads, delin.from_json):
                 self.assertEqual(decode(source), {"": "😀", "ratio": 3.0})
-            self.assertEqual(delin.format_json(source), '"": "😀"\nratio: 3.0\n')
+            self.assertEqual(delin.dumps(delin.from_json(source)), '"": "😀"\nratio: 3.0\n')
 
         invalid = (
             r'"\uDC00"',
@@ -121,8 +122,16 @@ class Values(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     encode([value])
 
+        for child in ([], {}, {"a": "x\ny"}):
+            nested = child
+            for _ in range(limit):
+                nested = [nested]
+            with self.assertRaises(ValueError):
+                delin.dumps(nested)
+
         path = "a." * (limit - 1) + "b"
-        self.assertEqual(delin.format_str(path + ":0"), path + ": 0\n")
+        folded = delin.loads(path + ":0")
+        self.assertEqual(delin.loads(delin.dumps(folded)), folded)
         for text in (path + ".c:0", path + ":[]"):
             with self.assertRaises(delin.DelinDecodeError) as ctx:
                 delin.loads(text)
@@ -158,73 +167,77 @@ class Values(unittest.TestCase):
             (error.msg, error.kind, error.pos, error.lineno, error.colno),
         )
 
+    def test_keys_and_comments(self):
+        class Key(str, Enum):
+            PORT = "port"
 
-class Layout(unittest.TestCase):
-    def assert_format(self, source, expected):
-        self.assertEqual(delin.format_str(source), expected)
-        self.assertEqual(delin.format_str(expected), expected)
-        self.assertEqual(delin.loads(expected), delin.loads(source))
+        value = {"server": {Key.PORT: 80}}
+        text = delin.dumps(value)
+        self.assertEqual(text, "server: { port: 80 }\n")
+        self.assertEqual(delin.loads(text), value)
 
-    def test_root_disambiguation(self):
-        doc = delin.parse_document('# top\ntrue."a.b":1\nnull:false')
-        self.assertIsInstance(doc, delin.Document)
-        self.assertTrue(doc.implicit_root)
-        self.assertEqual(doc.value, {"true": {"a.b": 1}, "null": False})
-        self.assertEqual(str(doc), '# top\ntrue."a.b": 1\nnull: false\n')
-        self.assertFalse(delin.parse_document("true").implicit_root)
-        self.assert_format(" \r\n\t\n", "")
-        self.assert_format('# top\n{"a":1}# end', "# top\n{ a: 1 } # end\n")
-        self.assertEqual(delin.dumps({}), "{}\n")
-        for source in ("a .b:1", "a. b:1", "a:1 b:2", "a:1,,b:2", "# bad\x7f", "\\\\bad\x01"):
+        self.assertEqual(
+            delin.loads('# top\ntrue."a.b":1\nnull:false'), {"true": {"a.b": 1}, "null": False}
+        )
+        self.assertIs(delin.loads("true"), True)
+        self.assertEqual(delin.loads(" \r\n\t\n"), {})
+        self.assertEqual(delin.loads("# comment"), {})
+        for source in ("a .b:1", "a. b:1", "a:1 b:2", "a:1,,b:2"):
             with self.subTest(source=source), self.assertRaises(delin.DelinDecodeError):
                 delin.loads(source)
+        for source, kind in (
+            ("# bad\x7f", "ControlChar"),
+            ("1 # bad\ud800", "UnexpectedChar"),
+            ("\\\\bad\x01", "ControlChar"),
+            (r"a: \\inline", "InvalidBlockString"),
+        ):
+            with self.subTest(source=source), self.assertRaises(delin.DelinDecodeError) as ctx:
+                delin.loads(source)
+            self.assertEqual(ctx.exception.kind, kind)
 
-    def test_comments_around_separators(self):
-        self.assert_format(
-            "a # before\n: # after\n [1 # one\n, # two\n2, # end\n# tail\n]",
-            "a: # before\n  # after\n  [\n    1, # one\n    # two\n    2, # end\n    # tail\n  ]\n",
-        )
-        self.assert_format(
-            "[{# a\nx:1}, # next\n{# b\nx:2}]",
-            "[\n  {\n    # a\n    x: 1\n  }, # next\n  {\n    # b\n    x: 2\n  },\n]\n",
-        )
 
-    def test_raw_lines_and_comments(self):
-        self.assert_format(
-            '[\r\n\\\\one#\r,\n"two\\nthree",\n\\\\last\n]',
-            "[\n  \\\\one#\n  ,\n  \\\\two\n  \\\\three\n  ,\n  \\\\last\n]\n",
-        )
-        self.assert_format('a:"x\\ny"# note', 'a: "x\\ny" # note\n')
-        self.assert_format('"x\\ny"# note', '"x\\ny" # note\n')
-        self.assert_format('["x\\ny",# note\n]', '[\n  "x\\ny", # note\n]\n')
+class Layout(unittest.TestCase):
+    def test_roots_and_blocks(self):
+        self.assertEqual(delin.dumps({}), "{}\n")
         self.assertEqual(delin.dumps("a\n"), "\\\\a\n\\\\\n")
         self.assertEqual(delin.dumps("a\r\n"), '"a\\r\\n"\n')
+        self.assertEqual(delin.dumps({"a": "x\ny"}), "a:\n  \\\\x\n  \\\\y\n")
+        self.assertEqual(delin.dumps(["x\ny", 1]), "[\n  \\\\x\n  \\\\y\n  ,\n  1,\n]\n")
 
     def test_inline_limits(self):
-        self.assert_format("{a:{b:{c:1}}}", "{\n  a: { b: { c: 1 } }\n}\n")
-        self.assert_format("[[1],[],{}]", "[\n  [1],\n  [],\n  {},\n]\n")
+        self.assertEqual(delin.dumps({"a": {"b": {"c": 1}}}), "a: { b: { c: 1 } }\n")
+        self.assertEqual(delin.dumps([[1], [], {}]), "[\n  [1],\n  [],\n  {},\n]\n")
         text = "😀" * 73
-        self.assert_format(f'a:["{text}"]', f'a: ["{text}"]\n')
-        self.assert_format(f'a:["{text}x"]', f'a: [\n  "{text}x",\n]\n')
+        self.assertEqual(delin.dumps({"a": [text]}), f'a: ["{text}"]\n')
+        self.assertEqual(delin.dumps({"a": [text + "x"]}), f'a: [\n  "{text}x",\n]\n')
+
+    def test_hugged_objects(self):
+        value = [{"a": [[1]]}, {"b": [[2]]}]
+        self.assertEqual(
+            delin.dumps(value),
+            "[{\n  a: [\n    [1],\n  ]\n}, {\n  b: [\n    [2],\n  ]\n}]\n",
+        )
 
 
 @unittest.skipUnless(SUITE.is_dir(), "shared fixtures require the repository checkout")
 class Conformance(unittest.TestCase):
     def test_valid(self):
-        inputs = sorted(
-            p for p in (SUITE / "valid").glob("*.dln") if not p.name.endswith(".fmt.dln")
-        )
+        inputs = sorted((SUITE / "valid").glob("*.dln"))
         self.assertTrue(inputs)
         for path in inputs:
             with self.subTest(case=path.stem):
                 source = path.read_bytes().decode()
-                expected = path.with_suffix(".json").read_bytes()
-                formatted = delin.format_str(source)
-                self.assertEqual(formatted.encode(), path.with_suffix(".fmt.dln").read_bytes())
-                self.assertEqual(delin.format_str(formatted), formatted)
-                for text in (source, formatted, delin.format_json(expected.decode())):
-                    actual = delin.to_json(delin.loads(text), pretty=True) + "\n"
-                    self.assertEqual(actual.encode(), expected)
+                expected = path.with_suffix(".json").read_bytes().decode()
+                value = delin.loads(source)
+                self.assertEqual(delin.to_json(value, pretty=True) + "\n", expected)
+                encoded = delin.dumps(value)
+                decoded = delin.loads(encoded)
+                self.assertEqual(decoded, value)
+                self.assertEqual(delin.dumps(decoded), encoded)
+                converted = delin.dumps(delin.from_json(expected))
+                self.assertEqual(
+                    delin.to_json(delin.loads(converted), pretty=True) + "\n", expected
+                )
 
     def test_invalid(self):
         inputs = sorted((SUITE / "invalid").glob("*.dln"))

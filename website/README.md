@@ -32,7 +32,7 @@ python3 -m http.server -d website/dist 8080
 
 ## Verification
 
-Run the zero-dependency Node test suite after building `website/dist/` to verify all five Vite-bundled HTML entrypoints (`index.html`, `compare.html`, `playground.html`, `spec.html`, `ecosystem.html`), static assets (`assets/*.js`, `assets/*.css`, `brand/logo-transparent.svg`, `favicon.svg`, `delin.abnf`, `delin_wasm.wasm`), `delin_wasm.wasm` operations (`op = 0..3`, empty input, and error caret diagnostics), showcase semantic parity, and lossless highlighting:
+Run the zero-dependency Node test suite after building `website/dist/` to verify all five Vite-bundled HTML entrypoints (`index.html`, `compare.html`, `playground.html`, `spec.html`, `ecosystem.html`), static assets (`assets/*.js`, `assets/*.css`, `brand/logo-transparent.svg`, `favicon.svg`, `delin.abnf`, `delin_wasm.wasm`), `delin_wasm.wasm` operations (`op = 0..4`, empty input, and error caret diagnostics), showcase semantic parity, and lossless highlighting:
 
 ```sh
 npm --prefix website test
