@@ -130,7 +130,7 @@ or --write to update files in place."
             files,
         } => process_inputs(files, |path, src| {
             let formatted =
-                delin::format_str(src).map_err(|err| err.attach_source(src).to_string())?;
+                delin_edit::format_str(src).map_err(|err| err.attach_source(src).to_string())?;
             if check {
                 if formatted != src {
                     return Err("not formatted".into());
@@ -146,8 +146,7 @@ or --write to update files in place."
         }),
         Command::ToJson { compact, file } => {
             process_inputs(file.into_iter().collect(), |_, src| {
-                let value =
-                    delin::parse_value(src).map_err(|err| err.attach_source(src).to_string())?;
+                let value = delin::parse(src).map_err(|err| err.attach_source(src).to_string())?;
                 if compact {
                     println!("{}", delin::to_json(&value));
                 } else {

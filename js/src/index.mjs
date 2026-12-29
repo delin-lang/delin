@@ -76,7 +76,9 @@ const numberLiteral = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
 const surrogate = /[\ud800-\udfff]/u;
 
 class Lexer {
-  constructor(source, strict) {
+  constructor(source, strict, intMode, floatMode) {
+    this.intMode = intMode;
+    this.floatMode = floatMode;
     if (typeof source !== "string") throw new TypeError("expected a string");
     this.source = source;
     this.strict = strict;
@@ -186,16 +188,20 @@ class Lexer {
     if (!numberLiteral.test(raw)) this.fail("InvalidNumber", "invalid number", start);
     if (/[.eE]/.test(raw)) {
       const value = Number(raw);
-      if (Number.isFinite(value)) return new Decimal(value);
+      if (Number.isFinite(value)) return this.floatMode === "decimal" ? new Decimal(value) : value;
     } else if (raw.length <= (raw[0] === "-" ? 40 : 39)) {
       // Limit conversion to at most 39 digits plus a sign, even for huge invalid inputs.
       const value = BigInt(raw);
-      if (inRange(value)) return value;
+      if (inRange(value)) {
+        if (this.intMode === "bigint") return value;
+        const n = Number(value);
+        return this.intMode === "number" || Number.isSafeInteger(n) ? n : value;
+      }
     }
     this.fail("NumberOutOfRange", "number out of range", start);
   }
 
-  next(trivia) {
+  next() {
     const s = this.source;
     let lastContent = this.pos === 0 ? 0 : this.line;
     while (this.pos < s.length) {
@@ -203,13 +209,12 @@ class Lexer {
       if (c === " " || c === "\t") {
         this.pos++;
       } else if (c === "\r" || c === "\n") {
-        if (!this.strict && this.line > lastContent) trivia.push(null);
         this.pos += s.startsWith("\r\n", this.pos) ? 2 : 1;
         this.line++;
       } else if (c === "#" && !this.strict) {
         this.pos++;
         lastContent = this.line;
-        trivia.push({ line: this.line, text: "#" + this.lineText() });
+        this.lineText();
       } else {
         break;
       }
@@ -244,74 +249,28 @@ class Lexer {
   }
 }
 
-// Syntax items retain the original paths and trivia. The folded entries share
-// their values and record each intermediate object at its first occurrence.
-function insertPath(source, scope, entries, path, value, strict) {
-  for (const [i, key] of path.entries()) {
-    const name = key.value;
-    const prior = scope.get(name);
-    const prefix = i < path.length - 1;
-    const kind = prefix ? "implicit" : value?.kind === "object" ? "explicit" : "leaf";
-    if (prior && !(prefix && prior.kind === "implicit")) {
-      const quoted = JSON.stringify(name);
-      if (strict || kind === prior.kind) {
-        throw new DelinError("DuplicateKey", `duplicate key ${quoted}`, source, key, prior.key);
-      }
-      if (kind !== "leaf" && prior.kind !== "leaf") {
-        throw new DelinError("ReopenedExplicitObject", `cannot reopen explicit object at key ${quoted}`, source, key, prior.key);
-      }
-      throw new DelinError("PathConflict", `path conflict at key ${quoted}`, source, key, prior.key);
-    }
-    if (!prefix) {
-      scope.set(name, { key, kind });
-      entries.push([name, value]);
-      return;
-    }
-    const child = prior ?? { key, kind, scope: new Map(), entries: [] };
-    if (!prior) {
-      scope.set(name, child);
-      entries.push([name, { kind: "object", entries: child.entries }]);
-    }
-    scope = child.scope;
-    entries = child.entries;
-  }
-}
-
-class Document {
-  constructor(root, implicitRoot, trailing = []) {
-    this.root = root;
-    this.implicitRoot = implicitRoot;
-    this.trailing = trailing;
-  }
-
-  toString() {
-    return renderDocument(this);
-  }
-}
-
 class Parser {
-  constructor(source, strict) {
-    this.lexer = new Lexer(source, strict);
+  constructor(source, strict, options = {}) {
+    if (options === null || typeof options !== "object" || Array.isArray(options)) throw new TypeError("invalid options");
+    const { intMode = "safe", floatMode = "number", objectMode = "object" } = options;
+    if (!["safe", "bigint", "number"].includes(intMode)) throw new TypeError("invalid intMode");
+    if (!["number", "decimal"].includes(floatMode)) throw new TypeError("invalid floatMode");
+    if (!["object", "map"].includes(objectMode)) throw new TypeError("invalid objectMode");
+    this.map = objectMode === "map";
+    this.lexer = new Lexer(source, strict, intMode, floatMode);
     this.strict = strict;
-    this.trivia = [];
-    this.token = this.lexer.next(this.trivia);
+    this.token = this.lexer.next();
+  }
+
+  object() {
+    return this.map ? new Map() : Object.create(null);
   }
 
   take() {
     const token = this.token;
     this.endLine = token.endLine;
-    this.token = this.lexer.next(this.trivia);
+    this.token = this.lexer.next();
     return token;
-  }
-
-  takeTrivia() {
-    const trivia = this.trivia;
-    this.trivia = [];
-    return trivia;
-  }
-
-  comment(line) {
-    if (this.trivia[0]?.line === line) return this.trivia.shift().text;
   }
 
   expected(message, token = this.token) {
@@ -325,24 +284,18 @@ class Parser {
     throw new DelinError("DepthLimitExceeded", DEPTH_ERROR, this.lexer.source, token);
   }
 
-  document() {
-    const leading = this.takeTrivia();
-    if (!this.strict && this.token.kind === "eof") {
-      return new Document({ value: { kind: "object", items: [], entries: [], trailing: [] } }, true, leading);
-    }
+  parse() {
+    if (!this.strict && this.token.kind === "eof") return this.object();
     const first = this.take();
     if (!this.strict && (first.kind === "bare" || first.kind === "quoted")) {
       if (this.token.kind === ":" || (this.token.kind === "." && first.end === this.token.start)) {
-        const value = this.container("eof", 1, { first, leading });
-        return new Document({ value }, true, this.trivia);
+        return this.container("eof", 1, first);
       }
       if (first.kind === "bare" && !literals.has(first.value)) this.expected("expected '.' or ':' after key");
     }
     const value = this.value(first, 0);
     if (this.token.kind !== "eof") this.expected("expected end of document");
-    const comment = this.comment(this.endLine);
-    const implicit = this.strict && value?.kind === "object" && value.items.length > 0;
-    return new Document({ value, leading, block: first.kind === "block", comment }, implicit, this.trivia);
+    return value;
   }
 
   value(token, depth) {
@@ -378,20 +331,57 @@ class Parser {
     return path;
   }
 
+  insertPath(scope, object, path, value, isObject) {
+    for (const [i, key] of path.entries()) {
+      const name = key.value;
+      const prior = scope.get(name);
+      const prefix = i < path.length - 1;
+      const kind = prefix ? "implicit" : isObject ? "explicit" : "leaf";
+      if (prior) {
+        if (prefix && prior.kind === "implicit") {
+          scope = prior.scope;
+          object = prior.object;
+          continue;
+        }
+        const quoted = JSON.stringify(name);
+        const source = this.lexer.source;
+        if (this.strict || kind === prior.kind) {
+          throw new DelinError("DuplicateKey", `duplicate key ${quoted}`, source, key, prior.key);
+        }
+        if (kind !== "leaf" && prior.kind !== "leaf") {
+          throw new DelinError("ReopenedExplicitObject", `cannot reopen explicit object at key ${quoted}`, source, key, prior.key);
+        }
+        throw new DelinError("PathConflict", `path conflict at key ${quoted}`, source, key, prior.key);
+      }
+      const child = prefix ? this.object() : value;
+      if (this.map) object.set(name, child);
+      else object[name] = child;
+      if (!prefix) {
+        scope.set(name, { key, kind });
+        return;
+      }
+      const nested = new Map();
+      scope.set(name, { key, kind, scope: nested, object: child });
+      scope = nested;
+      object = child;
+    }
+  }
+
   container(close, depth, initial) {
     const object = close !== "]";
-    const items = [];
-    const entries = [];
+    const result = object ? this.object() : [];
     const scope = object ? new Map() : null;
     while (initial || this.token.kind !== close) {
-      const leading = initial ? initial.leading : this.takeTrivia();
-      const first = initial ? initial.first : this.take();
+      const first = initial ?? this.take();
       initial = undefined;
-      const path = object ? this.path(first, depth) : null;
-      const postColon = object ? this.takeTrivia() : [];
-      const token = object ? this.take() : first;
-      const value = this.value(token, object ? depth + path.length - 1 : depth);
-      if (object) insertPath(this.lexer.source, scope, entries, path, value, this.strict);
+      if (object) {
+        const path = this.path(first, depth);
+        const token = this.take();
+        const value = this.value(token, depth + path.length - 1);
+        this.insertPath(scope, result, path, value, token.kind === "{");
+      } else {
+        result.push(this.value(first, depth));
+      }
 
       const line = this.endLine;
       if (this.token.kind === ",") {
@@ -401,200 +391,18 @@ class Parser {
         if (!object) this.expected("expected ',' or ']' after array element");
         if (this.strict || this.token.line === line) this.expected("expected ',' or a line break between members");
       }
-      items.push({
-        path: path?.map(key => key.value), value, leading, postColon,
-        block: token.kind === "block", comment: this.comment(line),
-      });
     }
-    const trailing = close === "eof" ? [] : this.takeTrivia();
     if (close !== "eof") this.take();
-    return object ? { kind: "object", items, entries, trailing } : { kind: "array", items, trailing };
-  }
-}
-
-export function parseDocument(input) {
-  return new Parser(input, false).document();
-}
-
-export function fromJson(input) {
-  return new Parser(input, true).document();
-}
-
-export function parse(input, { intMode = "safe", objectMode = "object" } = {}) {
-  if (!["safe", "bigint", "number"].includes(intMode)) throw new TypeError("invalid intMode");
-  if (!["object", "map"].includes(objectMode)) throw new TypeError("invalid objectMode");
-
-  function convert(node) {
-    if (typeof node === "bigint") {
-      if (intMode === "bigint") return node;
-      const n = Number(node);
-      return intMode === "number" || Number.isSafeInteger(n) ? n : node;
-    }
-    if (node instanceof Decimal) return node.value;
-    if (node?.kind === "array") return node.items.map(item => convert(item.value));
-    if (node?.kind !== "object") return node;
-    if (objectMode === "map") return new Map(node.entries.map(([k, v]) => [k, convert(v)]));
-    const result = Object.create(null);
-    for (const [k, v] of node.entries) result[k] = convert(v);
     return result;
   }
-
-  return convert(parseDocument(input).root.value);
 }
 
-function asDocument(input) {
-  return input instanceof Document ? input : parseDocument(input);
+export function parse(input, options) {
+  return new Parser(input, false, options).parse();
 }
 
-function scalar(value) {
-  return typeof value === "string" ? JSON.stringify(value) : String(value);
-}
-
-function renderJson(input, pretty) {
-  function render(node, indent) {
-    if (!node?.kind) return scalar(node);
-    const object = node.kind === "object";
-    const children = object ? node.entries : node.items;
-    if (!children.length) return object ? "{}" : "[]";
-    const next = pretty ? indent + "  " : "";
-    const parts = object
-      ? children.map(([k, v]) => JSON.stringify(k) + (pretty ? ": " : ":") + render(v, next))
-      : children.map(item => render(item.value, next));
-    const body = pretty ? "\n" + next + parts.join(",\n" + next) + "\n" + indent : parts.join(",");
-    return object ? "{" + body + "}" : "[" + body + "]";
-  }
-  return render(asDocument(input).root.value, "");
-}
-
-export function toJson(input) {
-  return renderJson(input, false);
-}
-
-export function toJsonPretty(input) {
-  return renderJson(input, true);
-}
-
-function renderPath(path) {
-  return path.map(key => bareKey.test(key) ? key : JSON.stringify(key)).join(".");
-}
-
-function isBlock({ value, block, comment }) {
-  return !comment && typeof value === "string" && (block || value.includes("\n"))
-    && !/[\x00-\x08\x0b-\x1f\x7f]/.test(value);
-}
-
-function blockLines(text, indent) {
-  const prefix = indent + "\\\\";
-  return prefix + text.split("\n").join("\n" + prefix);
-}
-
-function trivia(items, indent) {
-  const parts = [];
-  for (const [i, item] of items.entries()) {
-    if (item) parts.push(indent + item.text + "\n");
-    else if (items[i - 1] !== null) parts.push("\n");
-  }
-  return parts.join("");
-}
-
-function suffix(comment) {
-  return comment ? " " + comment : "";
-}
-
-function hasTrivia(item) {
-  return item.leading.length || item.comment || item.postColon.length;
-}
-
-function leaf(node) {
-  if (!node?.kind) return scalar(node);
-  if (!node.items.length && !node.trailing.length) return node.kind === "object" ? "{}" : "[]";
-}
-
-// Arrays admit leaves only. Objects also admit flat arrays and one nested object level.
-function inline(node, prefix, allowObject = true) {
-  const simple = leaf(node);
-  if (simple !== undefined) return simple;
-  if (node.trailing.length) return;
-  const object = node.kind === "object";
-  const parts = [];
-  for (const item of node.items) {
-    if (hasTrivia(item) || isBlock(item)) return;
-    const child = item.value;
-    const nested = object && (child?.kind === "array" || (allowObject && child?.kind === "object"));
-    const text = nested ? inline(child, 0, false) : leaf(child);
-    if (text === undefined) return;
-    parts.push(object ? renderPath(item.path) + ": " + text : text);
-  }
-  const body = parts.join(", ");
-  const line = object ? "{ " + body + " }" : "[" + body + "]";
-  if (prefix + width(line) <= MAX_INLINE_WIDTH) return line;
-}
-
-function renderEntries(node, indent) {
-  const parts = [];
-  const next = indent + "  ";
-  for (const item of node.items) {
-    parts.push(trivia(item.leading, indent));
-    const head = indent + renderPath(item.path) + ":";
-    const block = isBlock(item);
-    if (item.postColon.length || block) {
-      const [first, ...rest] = item.postColon;
-      parts.push(head, suffix(first?.text), "\n", trivia(first ? rest : item.postColon, next));
-      parts.push(block ? blockLines(item.value, next) : next + renderNode(item.value, next));
-    } else {
-      parts.push(head, " ", renderNode(item.value, indent, width(head) + 1));
-    }
-    parts.push(suffix(item.comment), "\n");
-  }
-  parts.push(trivia(node.trailing, indent));
-  return parts.join("");
-}
-
-function renderNode(node, indent, prefix = indent.length) {
-  const line = inline(node, prefix);
-  if (line !== undefined) return line;
-  const next = indent + "  ";
-  if (node.kind === "object") return "{\n" + renderEntries(node, next) + indent + "}";
-
-  // Measure each object at the indentation it would have with separate brackets.
-  const hug = !node.trailing.length && node.items.every(item =>
-    !hasTrivia(item) && item.value?.kind === "object" && item.value.items.length
-      && inline(item.value, next.length) === undefined);
-  if (hug) {
-    const bodies = node.items.map(item => renderEntries(item.value, next) + indent);
-    return "[{\n" + bodies.join("}, {\n") + "}]";
-  }
-
-  const parts = ["[\n"];
-  for (const [i, item] of node.items.entries()) {
-    parts.push(trivia(item.leading, next));
-    if (isBlock(item)) {
-      parts.push(blockLines(item.value, next));
-      if (i + 1 < node.items.length) parts.push("\n", next, ",");
-    } else {
-      parts.push(next, renderNode(item.value, next), ",", suffix(item.comment));
-    }
-    parts.push("\n");
-  }
-  parts.push(trivia(node.trailing, next), indent, "]");
-  return parts.join("");
-}
-
-function renderDocument({ root, implicitRoot, trailing }) {
-  if (implicitRoot) {
-    if (!root.value.items.length && !trailing.some(Boolean)) return "";
-    return renderEntries(root.value, "") + trivia(trailing, "");
-  }
-  const body = isBlock(root) ? blockLines(root.value, "") : renderNode(root.value, "") + suffix(root.comment);
-  return trivia(root.leading, "") + body + "\n" + trivia(trailing, "");
-}
-
-export function format(input) {
-  return renderDocument(asDocument(input));
-}
-
-export function formatJson(input) {
-  return renderDocument(fromJson(input));
+export function fromJson(jsonInput, options) {
+  return new Parser(jsonInput, true, options).parse();
 }
 
 function checkString(text) {
@@ -603,36 +411,154 @@ function checkString(text) {
   return text;
 }
 
-function fromValue(value, depth) {
-  if (value === null || typeof value === "boolean" || value instanceof Decimal) return value;
-  if (typeof value === "string") return checkString(value);
+// Return scalar text or validate the container before descending into it.
+function scalar(value, depth) {
+  if (value === null || typeof value === "boolean") return String(value);
+  if (typeof value === "string") return JSON.stringify(checkString(value));
   if (typeof value === "bigint") {
     if (!inRange(value)) throw new RangeError("number out of range");
-    return value;
+    return String(value);
   }
-  if (typeof value === "number") return Number.isSafeInteger(value) ? BigInt(value) : new Decimal(value);
+  if (typeof value === "number") return Number.isSafeInteger(value) ? String(value) : new Decimal(value).toString();
+  if (value instanceof Decimal) return value.toString();
   if (typeof value !== "object") throw new TypeError("unsupported Delin value");
   if (depth >= MAX_DEPTH) throw new RangeError(DEPTH_ERROR);
-  if (Array.isArray(value)) {
-    const items = Array.from(value, v => ({ value: fromValue(v, depth + 1), leading: [], postColon: [] }));
-    return { kind: "array", items, trailing: [] };
-  }
-  const map = value instanceof Map;
-  if (!map && ![Object.prototype, null].includes(Object.getPrototypeOf(value))) {
+  if (!Array.isArray(value) && !(value instanceof Map) && ![Object.prototype, null].includes(Object.getPrototypeOf(value))) {
     throw new TypeError("expected a plain object or Map");
   }
-  const items = [];
-  for (const [key, child] of map ? value : Object.entries(value)) {
-    items.push({ path: [checkString(key)], value: fromValue(child, depth + 1), leading: [], postColon: [] });
+}
+
+function entries(value) {
+  return value instanceof Map ? value : Object.entries(value);
+}
+
+function renderJson(value, pretty) {
+  function render(value, depth, indent) {
+    const text = scalar(value, depth);
+    if (text !== undefined) return text;
+    const next = pretty ? indent + "  " : "";
+    const array = Array.isArray(value);
+    const parts = [];
+    if (array) {
+      for (const child of value) parts.push(render(child, depth + 1, next));
+    } else {
+      for (const [key, child] of entries(value)) {
+        parts.push(JSON.stringify(checkString(key)) + (pretty ? ": " : ":") + render(child, depth + 1, next));
+      }
+    }
+    if (!parts.length) return array ? "[]" : "{}";
+    const body = pretty ? "\n" + next + parts.join(",\n" + next) + "\n" + indent : parts.join(",");
+    return array ? "[" + body + "]" : "{" + body + "}";
   }
-  return { kind: "object", items, trailing: [] };
+  return render(value, 0, "");
+}
+
+export function toJson(value) {
+  return renderJson(value, false);
+}
+
+export function toJsonPretty(value) {
+  return renderJson(value, true);
+}
+
+function renderKey(key) {
+  return bareKey.test(checkString(key)) ? key : JSON.stringify(key);
+}
+
+function isBlock(value) {
+  return typeof value === "string" && value.includes("\n") && !/[\x00-\x08\x0b-\x1f\x7f]/.test(value);
+}
+
+function blockLines(text, indent) {
+  const prefix = indent + "\\\\";
+  return prefix + checkString(text).split("\n").join("\n" + prefix);
+}
+
+function leaf(value, depth) {
+  if (isBlock(value)) return;
+  const text = scalar(value, depth);
+  if (text !== undefined) return text;
+  if (Array.isArray(value)) {
+    if (!value.length) return "[]";
+  } else if (value instanceof Map ? !value.size : !Object.keys(value).length) {
+    return "{}";
+  }
+}
+
+// Arrays admit leaves only. Objects also admit flat arrays and one nested object level.
+function inline(value, depth, prefix, allowObject = true) {
+  const text = leaf(value, depth);
+  if (text !== undefined || isBlock(value)) return text;
+  const array = Array.isArray(value);
+  const parts = [];
+  if (array) {
+    for (const child of value) {
+      const part = leaf(child, depth + 1);
+      if (part === undefined) return;
+      parts.push(part);
+    }
+  } else {
+    for (const [key, child] of entries(value)) {
+      const part = allowObject || Array.isArray(child) ? inline(child, depth + 1, 0, false) : leaf(child, depth + 1);
+      if (part === undefined) return;
+      parts.push(renderKey(key) + ": " + part);
+    }
+  }
+  const body = parts.join(", ");
+  const line = array ? "[" + body + "]" : "{ " + body + " }";
+  if (prefix + width(line) <= MAX_INLINE_WIDTH) return line;
+}
+
+function renderEntries(value, depth, indent) {
+  const parts = [];
+  for (const [key, child] of entries(value)) {
+    const head = indent + renderKey(key) + ":";
+    if (isBlock(child)) parts.push(head, "\n", blockLines(child, indent + "  "), "\n");
+    else parts.push(head, " ", renderNode(child, depth + 1, indent, width(head) + 1), "\n");
+  }
+  return parts.join("");
+}
+
+function renderNode(value, depth, indent, prefix = indent.length) {
+  const line = inline(value, depth, prefix);
+  if (line !== undefined) return line;
+  const next = indent + "  ";
+  if (!Array.isArray(value)) return "{\n" + renderEntries(value, depth, next) + indent + "}";
+
+  // Measure each object at the indentation it would have with separate brackets.
+  let hug = true;
+  for (const child of value) {
+    if (child === null || typeof child !== "object" || Array.isArray(child)
+      || inline(child, depth + 1, next.length) !== undefined) {
+      hug = false;
+      break;
+    }
+  }
+  if (hug) {
+    const bodies = value.map(child => renderEntries(child, depth + 1, next) + indent);
+    return "[{\n" + bodies.join("}, {\n") + "}]";
+  }
+
+  const parts = ["[\n"];
+  for (const [i, child] of value.entries()) {
+    if (isBlock(child)) {
+      parts.push(blockLines(child, next));
+      if (i + 1 < value.length) parts.push("\n", next, ",");
+    } else {
+      parts.push(next, renderNode(child, depth + 1, next), ",");
+    }
+    parts.push("\n");
+  }
+  parts.push(indent, "]");
+  return parts.join("");
 }
 
 export function stringify(value) {
-  if (value instanceof Document) return renderDocument(value);
-  const node = fromValue(value, 0);
-  const implicit = node?.kind === "object" && node.items.length > 0;
-  return renderDocument(new Document({ value: node, leading: [] }, implicit));
+  if (isBlock(value)) return blockLines(value, "") + "\n";
+  if (!Array.isArray(value)) {
+    const text = scalar(value, 0);
+    if (text !== undefined) return text + "\n";
+    return renderEntries(value, 0, "") || "{}\n";
+  }
+  return renderNode(value, 0, "") + "\n";
 }
-
-export { format as formatStr, stringify as renderValue };

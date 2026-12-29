@@ -11,7 +11,7 @@ use crate::value::{Decimal, Number};
 
 /// Lexical token kinds produced by [`Lexer`].
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum TokenKind<'a> {
+pub enum TokenKind<'a> {
     /// `{`
     LBrace,
     /// `}`
@@ -44,14 +44,14 @@ pub(crate) enum TokenKind<'a> {
 
 /// A lexical token paired with its half-open [`Span`].
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Token<'a> {
-    pub(crate) kind: TokenKind<'a>,
-    pub(crate) span: Span,
+pub struct Token<'a> {
+    pub kind: TokenKind<'a>,
+    pub span: Span,
 }
 
 /// Streaming single-pass `O(N)` lexer over a UTF-8 `.dln` source slice.
 #[derive(Debug, Clone)]
-pub(crate) struct Lexer<'a> {
+pub struct Lexer<'a> {
     source: &'a str,
     pos: Position,
     at_line_start: bool,
@@ -59,7 +59,7 @@ pub(crate) struct Lexer<'a> {
 
 impl<'a> Lexer<'a> {
     /// Creates a new [`Lexer`] positioned at `BOF` (`line: 1, column: 1, offset: 0`).
-    pub(crate) fn new(source: &'a str) -> Self {
+    pub fn new(source: &'a str) -> Self {
         Self {
             source,
             pos: Position::start(),
@@ -68,7 +68,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Scans and returns the next [`Token`], returning [`TokenKind::Eof`] once exhausted.
-    pub(crate) fn next_token(&mut self) -> Result<Token<'a>> {
+    pub fn next_token(&mut self) -> Result<Token<'a>> {
         self.skip_hws();
         let start = self.pos;
         let Some(ch) = self.bump() else {

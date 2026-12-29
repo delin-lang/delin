@@ -39,9 +39,8 @@ func main() {
 
 Custom types can implement `delin.Marshaler` (`MarshalDelin() (Value, error)`), `delin.Unmarshaler` (`UnmarshalDelin(Value) error`), `encoding.TextMarshaler`, or `encoding.TextUnmarshaler`. Map keys require string underlying kind or `encoding.TextMarshaler` and are sorted lexicographically. Decoding into `any` yields `nil`, `bool`, `int64` (falling back to `Int128` outside `int64` range), `float64`, `string`, `[]any`, or `map[string]any`.
 
-## Semantic Values, Documents, and JSON
+## Semantic Values and JSON
 
 - **`Parse` and `Value`**: `Parse` decodes `.dln` bytes into a `Value` distinguishing exact signed 128-bit integers (`Int128`, covering `int64` and `uint64` losslessly) from finite IEEE 754 `float64` values (`Decimal`), preserving key order in `*Object`.
-- **`ParseDocument`, `Document`, and `Format`**: `ParseDocument` builds an immutable `*Document` preserving `#` comments, intentional blank lines (collapsing consecutive blank lines to one), `\\` block string style, `ImplicitRoot`, and folded `KeyPath`s. `Format` and `Document.Format` emit canonical, idempotent `.dln` bytes.
 - **RFC 8259 JSON conversion**: `ToJSON`, `ToJSONIndent`, `ParseJSON`, and `FromJSON` provide strict RFC 8259 JSON roundtripping with unique-key validation, surrogate-pair checking, `Int128`/`Decimal` bounds, and `MaxDepth` (128) enforcement.
 - **Structured diagnostics**: Failures return `*delin.Error` with `Kind` matching `errors.Is` targets (such as `ErrDuplicateKey`, `ErrPathConflict`, `ErrReopenedExplicitObject`, `ErrDepthLimitExceeded`, `ErrInvalidUTF8`), `Span`, `Previous` span for conflicts, and single-line caret snippets.

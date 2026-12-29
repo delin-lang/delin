@@ -5,6 +5,7 @@ All significant changes to the Delin formal specification ([spec/delin.abnf](spe
 Implementation and editor changes are tracked in their respective component changelogs:
 
 * Rust library (`delin`): [rust/delin/CHANGELOG.md](rust/delin/CHANGELOG.md)
+* Rust syntax-tree formatter library (`delin-edit`): [rust/delin-edit/CHANGELOG.md](rust/delin-edit/CHANGELOG.md)
 * Rust command-line tool (`delin-cli`): [rust/delin-cli/CHANGELOG.md](rust/delin-cli/CHANGELOG.md)
 * Go module (`github.com/delin-lang/delin/go`): [go/CHANGELOG.md](go/CHANGELOG.md)
 * Python package (`delin`): [python/CHANGELOG.md](python/CHANGELOG.md)

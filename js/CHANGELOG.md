@@ -4,6 +4,12 @@ All significant user-visible changes to the `@delin-lang/delin` JavaScript / Typ
 
 ## Unreleased
 
+### Breaking changes
+
+* Remove `Document`, `parseDocument`, `format`, `formatStr`, `formatJson`, and `renderValue` in favor of pure `Value` APIs (`parse`, `stringify`, `fromJson`, `toJson`, `toJsonPretty`).
+* Change `toJson` and `toJsonPretty` to accept a `Value` instead of Delin source text or a `Document`, throwing `RangeError` on non-finite numbers.
+* Change `fromJson(jsonInput, options?)` to return `ParsedValue` (matching `parse`) instead of a `Document`.
+
 ### Notable changes
 
 * Raise the declared minimum Node.js engine from 20 (EOL) to 22.
@@ -11,6 +17,7 @@ All significant user-visible changes to the `@delin-lang/delin` JavaScript / Typ
 
 ### New features
 
+* Add `ParseOptions.floatMode` (`"number" | "decimal"`, defaulting to `"number"`) on both `parse` and `fromJson` so callers can opt into `Decimal` instances for lossless float round-trips.
 * Export the zero-dependency, browser-safe `@delin-lang/delin/highlight` tokenizer (`tokenizeDelin`) with TypeScript declarations.
 * Expose structured UTF-16 span properties (`reason`, `endOffset`, and optional `previous`) on `DelinError` alongside existing `message`, `kind`, `line`, `column`, and `offset` fields.
 

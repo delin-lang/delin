@@ -7,7 +7,7 @@ import (
 	"unicode/utf8"
 )
 
-// Kind identifies the semantic variant of a [Value] or [DocNode].
+// Kind identifies the semantic variant of a [Value].
 type Kind uint8
 
 const (
@@ -99,7 +99,7 @@ func ObjectValue(obj *Object) Value {
 	if obj == nil {
 		obj = NewObject()
 	} else if obj.core == nil {
-		// Document construction and decoding read the wrapped entries directly.
+		// Rendering and decoding read the wrapped entries directly.
 		obj.core = &objectCore{}
 	}
 	return Value{kind: KindObject, obj: obj}
@@ -283,24 +283,15 @@ func (v Value) clone(memo map[containerID]Value) Value {
 	return clone
 }
 
-// Format validates v (valid UTF-8 strings/keys and nesting within [MaxDepth],
-// rejecting cyclic container graphs) and renders v into idiomatic canonical
-// Delin bytes. Non-empty root objects use implicit top-level layout (omitting
-// outer braces).
-func (v Value) Format() ([]byte, error) {
-	return renderValue(v)
-}
-
-// String renders v into idiomatic canonical Delin text. If formatting fails
+// String renders v into idiomatic canonical Delin text. If validation fails
 // (for example due to a cyclic container, depth exceeding [MaxDepth], or
 // invalid UTF-8), String returns a diagnostic marker such as
 // "<delin: depth limit exceeded>".
 func (v Value) String() string {
-	b, err := v.Format()
-	if err != nil {
+	if err := v.validate(); err != nil {
 		return "<delin: " + err.Error() + ">"
 	}
-	return string(b)
+	return string(renderValue(v))
 }
 
 // ToJSON validates v (UTF-8 and [MaxDepth]/cycles) and encodes v into compact
@@ -354,7 +345,7 @@ type Object struct {
 	*core
 }
 
-// Embedding keeps entries accessible to the document and decoding paths
+// Embedding keeps entries accessible to the rendering and decoding paths
 // while sharing the slice header and its index as a unit.
 type core = objectCore
 

@@ -2,33 +2,30 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import {
-  Decimal, DelinError, MAX_DEPTH, format, formatJson, formatStr, fromJson,
-  parse, parseDocument, renderValue, stringify, toJson, toJsonPretty,
+  Decimal, DelinError, MAX_DEPTH, fromJson, parse, stringify, toJson, toJsonPretty,
 } from "@delin-lang/delin";
 import { tokenizeDelin } from "@delin-lang/delin/highlight";
 
+const lossless = { intMode: "bigint", floatMode: "decimal", objectMode: "map" };
 const suite = new URL("../../conformance/", import.meta.url);
 const read = file => readFileSync(new URL(file, suite), "utf8");
 
 if (existsSync(suite)) {
   for (const group of ["valid", "invalid"]) {
     for (const name of readdirSync(new URL(group + "/", suite)).sort()) {
-      if (!name.endsWith(".dln") || name.endsWith(".fmt.dln")) continue;
+      if (!name.endsWith(".dln")) continue;
       const base = group + "/" + name.slice(0, -4);
       test(base, () => {
         const source = read(base + ".dln");
         if (group === "invalid") {
-          assert.throws(() => parseDocument(source), DelinError);
+          assert.throws(() => parse(source, lossless), DelinError);
           return;
         }
-        const doc = parseDocument(source);
-        const canonical = read(base + ".fmt.dln");
+        const value = parse(source, lossless);
         const json = read(base + ".json");
-        assert.equal(format(doc), canonical);
-        assert.equal(format(canonical), canonical);
-        assert.equal(toJsonPretty(doc) + "\n", json);
-        assert.equal(toJson(canonical), toJson(doc));
-        assert.equal(toJson(formatJson(json)), toJson(doc));
+        assert.equal(toJsonPretty(value) + "\n", json);
+        assert.equal(toJson(fromJson(json, lossless)), toJson(value));
+        assert.equal(toJson(parse(stringify(value), lossless)), toJson(value));
       });
     }
   }
@@ -76,14 +73,24 @@ test("integer modes preserve safe boundaries and signed 128-bit limits", () => {
   assert.throws(() => stringify(max + 1n), RangeError);
 });
 
-test("documents preserve float identity across exponent thresholds", () => {
-  const doc = fromJson("[100,1e2,-0.0,1e-4,1e-5,1e15,1e16,1e20,5e-324]");
-  assert.equal(toJson(doc), "[100,100.0,0.0,0.0001,1e-5,1000000000000000.0,1e16,1e20,5e-324]");
-  assert.equal(toJson(stringify(doc)), toJson(doc));
-  assert.equal(toJson("[1000000000000000.25,1290.0e-1]"), "[1000000000000000.3,129.0]");
+test("both parsers validate modes and preserve decimal identity on request", () => {
+  for (const decode of [parse, fromJson]) {
+    assert.deepEqual(decode("[1,1.0,2.5e-3]"), [1, 1, 0.0025]);
+    assert.equal(decode("1.0", { floatMode: "number" }), 1);
+    assert.deepEqual(decode("[1,1.0,2.5e-3]", { floatMode: "decimal" }), [1, new Decimal(1), new Decimal(0.0025)]);
+    for (const options of [{ intMode: "float" }, { floatMode: null }, { objectMode: "plain" }]) {
+      assert.throws(() => decode("0", options), TypeError);
+    }
+  }
+});
+
+test("decimal output preserves float identity across exponent thresholds", () => {
+  const value = fromJson("[100,1e2,-0.0,1e-4,1e-5,1e15,1e16,1e20,5e-324]", lossless);
+  assert.equal(toJson(value), "[100,100.0,0.0,0.0001,1e-5,1000000000000000.0,1e16,1e20,5e-324]");
+  assert.equal(toJson(parse("[1000000000000000.25,1290.0e-1]", lossless)), "[1000000000000000.3,129.0]");
   assert.equal(stringify(129 / 2 ** 21), "6.151199340820313e-5\n");
   assert.equal(parse("2.5e-3"), 0.0025);
-  assert.equal(renderValue([100, 100n, new Decimal(100), 0.125]), "[100, 100, 100.0, 0.125]\n");
+  assert.equal(stringify([100, 100n, new Decimal(100), 0.125]), "[100, 100, 100.0, 0.125]\n");
   for (const v of [NaN, Infinity, -Infinity]) assert.throws(() => new Decimal(v), RangeError);
 });
 
@@ -92,9 +99,9 @@ test("folded prefixes retain first-seen order and have independent scopes", () =
   const map = parse(source, { objectMode: "map", intMode: "bigint" });
   assert.deepEqual([...map.keys()], ["p", "200", "p.z", "other"]);
   assert.deepEqual([...map.get("p")], [["z", 1n], ["200", 3n]]);
-  assert.equal(toJson(source), '{"p":{"z":1,"200":3},"200":2,"p.z":{},"other":{"p":{"z":null}}}');
-  assert.equal(toJson(stringify(map)), toJson(source));
-  assert.equal(formatJson('{"z":1,"200":2,"a.b":3}'), 'z: 1\n"200": 2\n"a.b": 3\n');
+  assert.equal(toJson(map), '{"p":{"z":1,"200":3},"200":2,"p.z":{},"other":{"p":{"z":null}}}');
+  assert.equal(toJson(parse(stringify(map), lossless)), toJson(map));
+  assert.equal(stringify(fromJson('{"z":1,"200":2,"a.b":3}', lossless)), 'z: 1\n"200": 2\n"a.b": 3\n');
   const obj = parse("__proto__.constructor: 42");
   assert.equal(Object.getPrototypeOf(obj), null);
   assert.equal(Object.getPrototypeOf(obj.__proto__), null);
@@ -145,12 +152,12 @@ test("non-conflict errors expose UTF-16 spans and an empty span at EOF", () => {
 test("strict JSON rejects Delin extensions and decoded duplicate keys", () => {
   for (const src of ["", "# comment", "true: 1", "{a:1}", '{"a".b:1}', '{"a":1\r"b":2}',
     "[1,]", '{"a":1,}', "\\\\raw", "false # note"]) {
-    parseDocument(src);
+    parse(src);
     assert.throws(() => fromJson(src), DelinError, src);
   }
   assert.throws(() => fromJson('{"a":0,"\\u0061":{}}'), { kind: "DuplicateKey" });
-  assert.equal(formatJson('{\r\n""\r:\t"\\uD83D\\uDE00"\n}'), '"": "😀"\n');
-  assert.equal(formatJson("{}"), "{}\n");
+  assert.equal(stringify(fromJson('{\r\n""\r:\t"\\uD83D\\uDE00"\n}', lossless)), '"": "😀"\n');
+  assert.equal(stringify(fromJson("{}")), "{}\n");
 });
 
 test("both grammars enforce number syntax and Unicode scalar strings", () => {
@@ -162,7 +169,8 @@ test("both grammars enforce number syntax and Unicode scalar strings", () => {
     error instanceof DelinError && error.message.isWellFormed() && error.message.includes("😀"));
   assert.throws(() => parse("# \x7f"), { kind: "ControlChar" });
   assert.throws(() => parse("\\\\\ud800"), DelinError);
-  assert.throws(() => stringify("\udfff"), TypeError);
+  assert.throws(() => parse("# \ud800"), { kind: "UnexpectedChar" });
+  assert.throws(() => parse("x: \\\\raw"), { kind: "InvalidBlockString" });
 });
 
 test("depth includes implicit roots and every folded prefix", () => {
@@ -178,21 +186,54 @@ test("depth includes implicit roots and every folded prefix", () => {
   }
 });
 
-test("inline width counts Unicode scalars and allows only one nested flat object", () => {
-  const text = "😀".repeat(73);
-  assert.equal(formatStr(`a:["${text}"]`), `a: ["${text}"]\n`);
-  assert.equal(format(`a:["${text}!"]`), `a: [\n  "${text}!",\n]\n`);
-  assert.equal(format("{a:{b:{c:[1,{}]}}}"), "{\n  a: { b: { c: [1, {}] } }\n}\n");
-  assert.equal(format("[{a:{b:{c:1}}}, # next\n{}]"), "[\n  {\n    a: { b: { c: 1 } }\n  }, # next\n  {},\n]\n");
+test("JSON encoders accept data including ordered maps and decimal values", () => {
+  const value = new Map([["z", 9007199254740993n], ["1", [new Decimal(2), -0]]]);
+  assert.equal(toJson(value), '{"z":9007199254740993,"1":[2.0,0]}');
+  assert.equal(toJsonPretty(value), '{\n  "z": 9007199254740993,\n  "1": [\n    2.0,\n    0\n  ]\n}');
+  assert.equal(toJson("a: 1"), '"a: 1"');
 });
 
-test("block separators and comments never become part of raw text", () => {
-  const source = '[\r\\\\first\r,\r"a\\nb", # note\r"x\\ny"]';
-  const expected = '[\n  \\\\first\n  ,\n  "a\\nb", # note\n  \\\\x\n  \\\\y\n]\n';
-  assert.equal(format(source), expected);
-  assert.equal(format(expected), expected);
-  assert.deepEqual(parse(expected), ["first", "a\nb", "x\ny"]);
-  assert.equal(format('"x\\ny" # root'), '"x\\ny" # root\n');
-  assert.equal(format('a # key\n: "x\\ny" # value'), 'a: # key\n  "x\\ny" # value\n');
-  assert.equal(format("[1 # one\n, # two\n2]"), "[\n  1, # one\n  # two\n  2,\n]\n");
+test("all encoders validate nested values, keys and container depth", () => {
+  for (const encode of [stringify, toJson, toJsonPretty]) {
+    for (const value of [NaN, Infinity, -Infinity]) {
+      assert.throws(() => encode([value]), { name: "RangeError", message: "non-finite floating-point value" });
+    }
+    assert.throws(() => encode(2n ** 127n), RangeError);
+    assert.throws(() => encode([{ a: "x\ny" }, ,]), TypeError);
+    for (const value of ["\udfff", { "\ud800": 1 }, new Map([[1, 2]]), undefined, new Date()]) {
+      assert.throws(() => encode([value]), TypeError);
+    }
+    let value = [{}];
+    for (let i = 2; i < MAX_DEPTH; i++) value = [value];
+    encode(value);
+    assert.throws(() => encode([value]), RangeError);
+    assert.throws(() => encode({ a: value }), RangeError);
+  }
+});
+
+test("stringify omits braces only for nonempty root objects", () => {
+  assert.equal(stringify({}), "{}\n");
+  assert.equal(stringify(new Map()), "{}\n");
+  assert.equal(stringify({ a: {}, b: [] }), "a: {}\nb: []\n");
+  assert.equal(stringify(new Map([["x.y", true]])), '"x.y": true\n');
+});
+
+test("inline width counts Unicode scalars and allows only one nested flat object", () => {
+  const text = "😀".repeat(73);
+  assert.equal(stringify({ a: [text] }), `a: ["${text}"]\n`);
+  assert.equal(stringify({ a: [text + "!"] }), `a: [\n  "${text}!",\n]\n`);
+  assert.equal(stringify({ a: { b: { c: [1, {}] } } }), "a: { b: { c: [1, {}] } }\n");
+  const object = { a: { b: { c: 1 } } };
+  assert.equal(stringify([object, object]), "[{\n  a: { b: { c: 1 } }\n}, {\n  a: { b: { c: 1 } }\n}]\n");
+  assert.equal(stringify([object, {}]), "[\n  {\n    a: { b: { c: 1 } }\n  },\n  {},\n]\n");
+});
+
+test("block strings keep separators outside raw text", () => {
+  assert.equal(stringify("x\ny"), "\\\\x\n\\\\y\n");
+  assert.equal(stringify({ a: "x\n\ty" }), "a:\n  \\\\x\n  \\\\\ty\n");
+  assert.equal(stringify("x\ny\r"), '"x\\ny\\r"\n');
+  const value = ["a\nb", "x\ny"];
+  const expected = "[\n  \\\\a\n  \\\\b\n  ,\n  \\\\x\n  \\\\y\n]\n";
+  assert.equal(stringify(value), expected);
+  assert.deepEqual(parse(expected), value);
 });

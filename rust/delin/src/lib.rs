@@ -1,6 +1,5 @@
 //! **Delin** (`.dln`): a line- and lexical-block-delimited, human-friendly,
-//! deterministic roundtrip (`Text ⇄ Value/JSON`) static data
-//! notation.
+//! deterministic roundtrip (`Text ⇄ Value/JSON`) static data notation.
 //!
 //! Delin is a 100% strict *syntactic* superset of RFC 8259 JSON, paired with
 //! deterministic semantic validation where RFC 8259 leaves limits or behavior
@@ -9,43 +8,50 @@
 //! `i128` integer and finite IEEE 754 `f64` [`Decimal`] bounds (§6), and
 //! bounded container nesting depth [`MAX_DEPTH`] (§9).
 //!
+//! This crate provides the pure static data API (`parse`, [`Value`], pretty-print
+//! value serialization, RFC 8259 JSON conversion, and optional `serde` support).
+//! For comment-, blank-line-, and folded-path-preserving syntax trees and
+//! canonical source formatting, use the companion `delin-edit` crate.
+//!
 //! See `spec/delin.abnf` at the repository root for the normative RFC 5234 formal grammar.
 
-pub mod doc;
 pub mod error;
-pub mod json;
-pub(crate) mod lexer;
-pub mod parser;
-pub mod render;
+mod json;
+mod lexer;
+mod parser;
+mod render;
 #[cfg(feature = "serde")]
 pub mod serde_de;
 #[cfg(feature = "serde")]
 pub mod serde_ser;
 pub mod value;
 
-pub use crate::doc::{
-    Comment, DocArray, DocElement, DocEntry, DocNode, DocObject, Document, KeyPath, KeySegment,
-    StringStyle, Trivia, TriviaItem,
-};
+/// Unstable internal primitives shared with the companion `delin-edit` crate.
+///
+/// Not part of `delin`'s public SemVer contract.
+#[doc(hidden)]
+pub mod __private {
+    pub use crate::lexer::{Lexer, Token, TokenKind};
+    pub use crate::parser::Scope;
+
+    pub fn push_json_string(out: &mut String, s: &str) {
+        crate::json::push_json_string(out, s);
+    }
+
+    pub fn is_valid_bare_key(s: &str) -> bool {
+        crate::render::is_valid_bare_key(s)
+    }
+}
+
 pub use crate::error::{Error, ErrorKind, MAX_DEPTH, Position, Result, Span};
-pub use crate::render::{render_document, render_value};
+pub use crate::render::render_value;
 #[cfg(feature = "serde")]
 pub use crate::serde_ser::ValueSerializer;
 pub use crate::value::{Array, Decimal, Number, Object, Value};
 
-/// Parses a `.dln` document into a trivia- and path-folding-preserving [`Document`].
-pub fn parse(input: &str) -> Result<Document> {
-    parser::parse(input)
-}
-
 /// Parses a `.dln` document directly into its semantic [`Value`].
-pub fn parse_value(input: &str) -> Result<Value> {
-    parser::parse_value(input)
-}
-
-/// Parses and formats a `.dln` document canonically, preserving comments and folded key paths.
-pub fn format_str(input: &str) -> Result<String> {
-    render::format_str(input)
+pub fn parse(input: &str) -> Result<Value> {
+    parser::parse(input)
 }
 
 /// Serializes a [`Value`] into a compact RFC 8259 JSON string.

@@ -36,8 +36,7 @@
 //!   - Remaining blank lines/comments before `}` or `]` attach to the
 //!     container's `trailing_trivia`.
 
-use crate::error::Span;
-use crate::value::{Number, Value};
+use delin::{Number, Span, Value};
 
 /// A `#` line comment preserved in a [`Document`].
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -128,9 +127,7 @@ impl KeySegment {
     /// Returns `true` if `s` matches the Delin `bare-key` grammar
     /// `[A-Za-z_$][A-Za-z0-9_$-]*` and can therefore be rendered unquoted.
     pub fn is_valid_bare_key(s: &str) -> bool {
-        let mut bytes = s.bytes();
-        matches!(bytes.next(), Some(b'A'..=b'Z' | b'a'..=b'z' | b'_' | b'$'))
-            && bytes.all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'$' | b'-'))
+        delin::__private::is_valid_bare_key(s)
     }
 }
 
@@ -410,7 +407,7 @@ pub struct Document {
 }
 
 impl Document {
-    /// Crate-internal constructor used by [`crate::parser::parse`] once `root`
+    /// Crate-internal constructor used by [`crate::parse`] once `root`
     /// and `value` have been validated in a single `O(N)` pass.
     pub(crate) fn from_parsed(
         value: Value,

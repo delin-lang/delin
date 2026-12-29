@@ -49,6 +49,25 @@ test("the playground uses the bundled WebAssembly module", async t => {
     assert.equal(result.text, "port: 8080\n")
   })
 
+  await t.test("validate input and return compact diagnostics with UTF-16 offsets", () => {
+    assert.deepEqual(execute(4, source), { status: 0, text: "", bytes: 0 })
+
+    const syntax = execute(4, '[\r\n"😀" 23]')
+    assert.equal(syntax.status, 1)
+    assert.equal(syntax.text, JSON.stringify({
+      kind: "Syntax", reason: "expected ',' or ']' after array element",
+      line: 2, column: 5, offset: 8, endOffset: 10,
+    }))
+
+    const duplicate = execute(4, '"😀": 1\n"😀": 2')
+    assert.equal(duplicate.status, 1)
+    assert.equal(duplicate.text, JSON.stringify({
+      kind: "DuplicateKey", reason: 'duplicate key "😀"',
+      line: 2, column: 1, offset: 8, endOffset: 12,
+      previous: { line: 1, column: 1, offset: 0, endOffset: 4 },
+    }))
+  })
+
   await t.test("only strict JSON rejects empty input", () => {
     for (const op of [0, 1, 2]) assert.equal(execute(op, "").status, 0)
     assert.equal(execute(3, "").status, 1)

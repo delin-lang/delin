@@ -4,6 +4,11 @@ All significant user-visible changes to the `delin` Rust library crate will be d
 
 ## Unreleased
 
+### Breaking changes
+
+* Extract the comment-, blank-line-, and folded-path-preserving syntax tree (`Document`, `DocNode`, `DocObject`, `DocEntry`, `DocArray`, `DocElement`, `KeyPath`, `KeySegment`, `StringStyle`, `Trivia`, `TriviaItem`, `Comment`) and source formatter (`format_str`, `render_document`) into the companion `delin-edit` crate.
+* Change `delin::parse` (and `Value::from_str`) to parse directly into `Value` with zero syntax-tree or trivia allocations, and remove `parse_value`.
+
 ### Notable changes
 
 * Decouple `delin` versioning and crates.io releases (`rust-v*.*.*`) from `delin-cli`.

@@ -2,18 +2,17 @@
 //!
 //! Provides:
 //! - [`serde::Deserialize`] implementations for [`Decimal`], [`Number`], [`Object`],
-//!   [`Value`], and [`Document`] (note [`crate::value::Array`] is `Vec<Value>`,
+//!   and [`Value`] (note [`crate::value::Array`] is `Vec<Value>`,
 //!   which implements `Deserialize` automatically).
 //! - [`serde::Deserializer`] implementation on [`Value`] supporting lossless
 //!   `i128`/`i64`/`u64` and finite `Decimal(f64)`.
-//! - [`from_value`] and [`from_str`] (via [`crate::parser::parse_value`] + [`from_value`]).
+//! - [`from_value`] and [`from_str`] (via [`crate::parse`] + [`from_value`]).
 
 use std::collections::HashSet;
 use std::fmt;
 
 use serde::de::{self, Deserialize, DeserializeOwned, Visitor};
 
-use crate::doc::Document;
 use crate::error::ErrorKind;
 use crate::error::{Error, Result};
 use crate::value::{Decimal, Number, Object, Value};
@@ -60,22 +59,13 @@ impl<'de> Deserialize<'de> for Value {
     }
 }
 
-impl<'de> Deserialize<'de> for Document {
-    fn deserialize<D>(deserializer: D) -> core::result::Result<Self, D::Error>
-    where
-        D: de::Deserializer<'de>,
-    {
-        Value::deserialize(deserializer).map(Document::from_value)
-    }
-}
-
 /// Deserializes an instance of `T` from a `.dln` string slice by parsing to
-/// [`Value`] via [`crate::parser::parse_value`] and deserializing via [`from_value`].
+/// [`Value`] via [`crate::parse`] and deserializing via [`from_value`].
 pub fn from_str<T>(input: &str) -> Result<T>
 where
     T: DeserializeOwned,
 {
-    from_value(crate::parser::parse_value(input)?)
+    from_value(crate::parser::parse(input)?)
 }
 
 /// Interprets a Delin [`Value`] as an instance of type `T`.

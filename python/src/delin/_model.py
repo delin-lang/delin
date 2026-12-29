@@ -1,11 +1,8 @@
-"""Semantic values, source layout and diagnostics."""
+"""Delin limits, syntax patterns and diagnostics."""
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
-from enum import Enum
-from typing import Any
 
 MAX_DEPTH = 128
 MIN_INT = -(1 << 127)
@@ -53,59 +50,3 @@ class DelinDecodeError(ValueError):
     def __reduce__(self) -> tuple:
         # Restore the rendered diagnostic without retaining the source document.
         return ValueError.__new__, (type(self), *self.args), self.__dict__
-
-
-class StringStyle(Enum):
-    QUOTED = "quoted"
-    BLOCK = "block"
-
-
-@dataclass(slots=True)
-class Comment:
-    text: str
-    line: int
-
-
-# None denotes an intentional blank line.
-Trivia = list[Comment | None]
-KeyPath = tuple[str, ...]
-
-
-@dataclass(slots=True)
-class Item:
-    """A member or array element. Only members have a key path."""
-
-    value: Node
-    path: KeyPath = ()
-    leading_trivia: Trivia = field(default_factory=list)
-    post_colon_trivia: Trivia = field(default_factory=list)
-    trailing_comment: Comment | None = None
-
-
-@dataclass(slots=True)
-class Node:
-    value: Any
-    style: StringStyle = StringStyle.QUOTED
-    items: list[Item] = field(default_factory=list)
-    trailing_trivia: Trivia = field(default_factory=list)
-
-
-@dataclass(slots=True)
-class Document:
-    """Parsed Delin with source layout. Use str(document) for canonical text."""
-
-    root: Node
-    implicit_root: bool
-    leading_trivia: Trivia = field(default_factory=list)
-    trailing_comment: Comment | None = None
-    trailing_trivia: Trivia = field(default_factory=list)
-
-    @property
-    def value(self) -> Any:
-        """The folded Python value in source order."""
-        return self.root.value
-
-    def __str__(self) -> str:
-        from ._render import render
-
-        return render(self)

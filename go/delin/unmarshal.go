@@ -20,8 +20,7 @@ type Unmarshaler interface {
 //
 // Decoding precedence:
 //  1. Built-in Delin types (*[Value], *[Object], *[Int128], *[Decimal]) and
-//     *math/big.Int (from KindInt). To preserve comments, blank lines, and
-//     folded key paths, use [ParseDocument] instead.
+//     *math/big.Int (from KindInt).
 //  2. Types implementing [Unmarshaler].
 //  3. Types implementing encoding.TextUnmarshaler (from KindString).
 //  4. Standard Go reflection rules for pointers, interfaces, structs, maps,
