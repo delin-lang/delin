@@ -1,3 +1,11 @@
+# Match the upper end of the CI matrix. Use rustup for Rust components and the WASM target.
+[tools]
+go = "1.26"
+node = "26"
+python = "3.13"
+taplo = "0.10.0"
+typos = "1.53.0"
+
 [tasks."website:install"]
 dir = "website"
 run = "npm ci"
@@ -10,30 +18,73 @@ run = "npm run dev"
 dir = "website"
 run = "npm run build"
 
+[tasks.fmt]
+description = "Format Rust, Go and TOML files in place"
+run = [
+  "cargo fmt --manifest-path rust/Cargo.toml --all",
+  "(cd go && go fmt ./...)",
+  "taplo fmt",
+]
+
+[tasks.build]
+description = "Build the release delin Command-Line Tool"
+run = "cargo build --manifest-path rust/Cargo.toml --release -p delin-cli"
+
 [tasks.check]
+description = "Run static checks and VS Code extension tests"
+depends = ["lint", "check:python", "check:js", "test:vscode"]
+
+[tasks.lint]
+depends = ["check:rust", "check:go"]
+run = ["taplo fmt --check", "typos"]
+
+[tasks."check:rust"]
 run = [
   "cargo fmt --manifest-path rust/Cargo.toml --all -- --check",
   "cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings",
   "cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets --all-features -- -D warnings",
   'RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path rust/Cargo.toml --workspace --no-deps --all-features',
-  'files=$(cd go && gofmt -l .) && test -z "$files"',
-  "cd go && go vet ./...",
-  "taplo fmt --check",
-  "typos",
-  "cargo build --manifest-path rust/Cargo.toml -p delin-wasm --target wasm32-unknown-unknown --release",
-  "node --test editors/vscode/tests/*.test.mjs",
 ]
 
-[tasks.test]
+[tasks."check:go"]
+dir = "go"
 run = [
+  'files=$(gofmt -l .) && { test -z "$files" || { echo "$files"; exit 1; }; }',
+  "go vet ./...",
+]
+
+[tasks."check:python"]
+run = "python3 -m compileall -q python/src python/tests"
+
+[tasks."check:js"]
+run = "node --check js/src/index.mjs"
+
+[tasks.test]
+description = "Run Rust, Go, Python and JavaScript tests and conformance suites"
+depends = ["test:rust", "test:go", "test:python", "test:js", "test:conformance"]
+
+[tasks."test:rust"]
+run = [
+  "cargo test --manifest-path rust/Cargo.toml --workspace",
   "cargo test --manifest-path rust/Cargo.toml --workspace --all-features",
-  "cargo build --manifest-path rust/Cargo.toml --release -p delin-cli",
+]
+
+[tasks."test:go"]
+dir = "go"
+run = "go test -race ./..."
+
+[tasks."test:python"]
+run = "PYTHONPATH=python/src python3 -m unittest discover -s python/tests -v"
+
+[tasks."test:js"]
+run = "node --test js/tests/delin.test.mjs"
+
+[tasks."test:conformance"]
+depends = ["build"]
+run = [
   'node conformance/runner.mjs --decoder "./rust/target/release/delin to-json" --from-json "./rust/target/release/delin from-json"',
-  "PYTHONPATH=python/src python3 -m unittest discover -s python/tests -v",
   'PYTHONPATH=python/src node conformance/runner.mjs --decoder "python3 python/tests/_conformance.py to-json" --from-json "python3 python/tests/_conformance.py from-json"',
-  "node --test js/tests/delin.test.mjs",
   'node conformance/runner.mjs --decoder "node js/tests/_conformance.mjs to-json" --from-json "node js/tests/_conformance.mjs from-json"',
-  "cd go && go test -race ./...",
   '''
   set -e
   bin=$(mktemp "${TMPDIR:-/tmp}/delin-go.XXXXXXXX")
@@ -42,3 +93,27 @@ run = [
   node conformance/runner.mjs --decoder "$bin to-json" --from-json "$bin from-json"
   ''',
 ]
+
+[tasks."build:wasm"]
+run = "cargo build --manifest-path rust/Cargo.toml -p delin-wasm --target wasm32-unknown-unknown --release"
+
+[tasks."test:vscode"]
+depends = ["build:wasm"]
+run = "node --test editors/vscode/tests/*.test.mjs"
+
+[tasks."test:wasm"]
+run = [
+  { task = "website:install" },
+  { task = "website:build" },
+  "node --test website/tests/wasm.test.mjs",
+]
+
+[tasks."test:tree-sitter"]
+run = [
+  "npx --yes tree-sitter-cli@0.26.8 test -p editors/tree-sitter",
+  "node editors/tree-sitter/test/conformance.mjs",
+]
+
+[tasks.verify]
+description = "Run all required checks, including the website, WASM and Tree-sitter"
+depends = ["check", "test", "test:wasm", "test:tree-sitter"]
