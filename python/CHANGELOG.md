@@ -4,6 +4,10 @@ All significant user-visible changes to the `delin` Python package will be docum
 
 ## Unreleased
 
+### Removed
+
+* Remove the bundled `delin` console script and `delin.__main__` entrypoint (`python -m delin`) in favor of the standalone Rust `delin-cli` command-line tool.
+
 ## v0.1.0 (2026-12-28)
 
 Initial release:

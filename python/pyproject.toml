@@ -30,9 +30,6 @@ classifiers = [
   "License :: OSI Approved :: Apache Software License",
 ]
 
-[project.scripts]
-delin = "delin.__main__:main"
-
 [project.urls]
 Homepage = "https://delin-lang.github.io/delin/"
 Repository = "https://github.com/delin-lang/delin"

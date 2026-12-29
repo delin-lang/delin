@@ -30,12 +30,12 @@ Engineering guide for contributors and automated agents working on **Delin** (`.
 | [rust/delin/src/serde_ser.rs](rust/delin/src/serde_ser.rs)                                     | Optional `serde` serialization (`Serialize` impls, `ValueSerializer`, `to_value`, `to_string`) behind `#[cfg(feature = "serde")]`.                                     |
 | [rust/delin/src/serde_de.rs](rust/delin/src/serde_de.rs)                                       | Optional `serde` deserialization (`Deserialize` impls, `Value` `Deserializer`, `from_value`, `from_str`) behind `#[cfg(feature = "serde")]`.                           |
 | [rust/delin/tests/](rust/delin/tests/)                                                         | Library integration tests (`conformance.rs`, `conflicts_and_errors.rs`, `json_superset.rs`, `real_world_and_render.rs`, `serde_roundtrip.rs`).                         |
-| [rust/delin-cli/Cargo.toml](rust/delin-cli/Cargo.toml)                                         | Standalone `delin-cli` command-line tool manifest depending on `delin`.                                                                                                |
+| [rust/delin-cli/Cargo.toml](rust/delin-cli/Cargo.toml)                                         | Single official standalone `delin-cli` command-line tool manifest depending on `delin`.                                                                                |
 | [rust/delin-cli/src/main.rs](rust/delin-cli/src/main.rs)                                       | Zero-dependency `std::env::args` `delin` binary (`check`, `fmt`, `to-json`, `from-json`, `--help`, `--version`).                                                       |
 | [rust/delin-cli/tests/cli.rs](rust/delin-cli/tests/cli.rs)                                     | Command-line binary integration tests (`env!("CARGO_BIN_EXE_delin")`).                                                                                                 |
 | [rust/delin-wasm](rust/delin-wasm)                                                             | Zero-dependency `wasm32-unknown-unknown` FFI bridge exposing `delin_alloc`, `delin_free`, `delin_run`, `delin_output_ptr`, and `delin_output_len`.                     |
-| [python](python)                                                                               | Zero-dependency Python 3.10+ package (`pyproject.toml`, `src/delin/` parser/renderer/JSON/command-line tool, `tests/test_delin.py`).                                   |
-| [js](js)                                                                                       | Zero-dependency JavaScript/TypeScript ESM package (`package.json`, `src/index.mjs`, `src/index.d.ts`, `bin/delin.mjs`, `tests/delin.test.mjs`).                        |
+| [python](python)                                                                               | Zero-dependency Python 3.10+ pure library (`pyproject.toml`, `src/delin/` parser/renderer/JSON, `tests/test_delin.py`, `tests/_conformance.py`).                        |
+| [js](js)                                                                                       | Zero-dependency JavaScript/TypeScript ESM pure library (`package.json`, `src/index.mjs`, `src/index.d.ts`, `tests/delin.test.mjs`, `tests/_conformance.mjs`).          |
 | [editors/vscode/package.json](editors/vscode/package.json)                                     | Zero-dependency VS Code / Cursor / Antigravity extension manifest (`vscode-delin`).                                                                                    |
 | [editors/vscode/src/extension.js](editors/vscode/src/extension.js)                             | Extension source implementing live diagnostics, document formatting, and `\\` block string commands for Desktop and Web.                                               |
 | [editors/vscode/scripts/bundle.mjs](editors/vscode/scripts/bundle.mjs)                         | Zero-dependency bundler combining [js/src/index.mjs](js/src/index.mjs) and [editors/vscode/src/extension.js](editors/vscode/src/extension.js) into [editors/vscode/extension.js](editors/vscode/extension.js). |
@@ -71,9 +71,9 @@ RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path rust/Cargo.toml --workspace
 cargo build --manifest-path rust/Cargo.toml --release -p delin-cli
 node conformance/runner.mjs --decoder "./rust/target/release/delin to-json" --formatter "./rust/target/release/delin fmt" --from-json "./rust/target/release/delin from-json"
 PYTHONPATH=python/src python3 -m unittest discover -s python/tests -v
-PYTHONPATH=python/src node conformance/runner.mjs --decoder "python3 -m delin to-json" --formatter "python3 -m delin fmt" --from-json "python3 -m delin from-json"
+PYTHONPATH=python/src node conformance/runner.mjs --decoder "python3 python/tests/_conformance.py to-json" --formatter "python3 python/tests/_conformance.py fmt" --from-json "python3 python/tests/_conformance.py from-json"
 node --test js/tests/delin.test.mjs
-node conformance/runner.mjs --decoder "node js/bin/delin.mjs to-json" --formatter "node js/bin/delin.mjs fmt" --from-json "node js/bin/delin.mjs from-json"
+node conformance/runner.mjs --decoder "node js/tests/_conformance.mjs to-json" --formatter "node js/tests/_conformance.mjs fmt" --from-json "node js/tests/_conformance.mjs from-json"
 npm --prefix website ci
 npm --prefix website run build
 node --test editors/vscode/tests/*.test.mjs website/tests/wasm.test.mjs

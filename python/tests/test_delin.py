@@ -1,14 +1,10 @@
 import io
 import math
 import pickle
-import sys
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
-from unittest.mock import patch
 
 import delin
-from delin.__main__ import main
 
 SUITE = Path(__file__).resolve().parents[2] / "conformance"
 
@@ -210,54 +206,6 @@ class Layout(unittest.TestCase):
         text = "😀" * 73
         self.assert_format(f'a:["{text}"]', f'a: ["{text}"]\n')
         self.assert_format(f'a:["{text}x"]', f'a: [\n  "{text}x",\n]\n')
-
-
-class CommandLineTool(unittest.TestCase):
-    def invoke(self, *args, data=b"", status=0):
-        stdin = io.TextIOWrapper(io.BytesIO(data))
-        stdout = io.TextIOWrapper(io.BytesIO(), encoding="ascii", newline="\r\n")
-        stderr = io.StringIO()
-        with patch.object(sys, "stdin", stdin), redirect_stdout(stdout), redirect_stderr(stderr):
-            result = main(list(args))
-        self.assertEqual(result, status, stderr.getvalue())
-        self.assertEqual(bool(stderr.getvalue()), status != 0)
-        return stdout.buffer.getvalue()
-
-    def test_standard_streams(self):
-        self.assertEqual(self.invoke("fmt", "-", data='a:"Ω"\r\n'.encode()), 'a: "Ω"\n'.encode())
-        self.assertEqual(self.invoke("to-json", data=b"a:1"), b'{\n  "a": 1\n}\n')
-        self.assertEqual(self.invoke("to-json", "-c", data=b"a:1"), b'{"a":1}\n')
-        self.assertEqual(self.invoke("from-json", data=b'{"a":1}'), b"a: 1\n")
-        self.assertEqual(self.invoke("check", data=b"a:1"), b"")
-        self.invoke("check", data=b"# \xff", status=1)
-        self.invoke("fmt", "--check", data=b"a: 1\r\n", status=1)
-        self.invoke("fmt", "--check", data=b"a: 1\n")
-
-    def test_file_modes_and_separator(self):
-        with (
-            patch.object(Path, "read_bytes", return_value=b"a:1"),
-            patch.object(Path, "write_bytes", autospec=True) as write,
-        ):
-            self.invoke("fmt", "--check", "--", "-a.dln", status=1)
-            write.assert_not_called()
-            self.invoke("fmt", "-w", "--", "-a.dln")
-            write.assert_called_once_with(Path("-a.dln"), b"a: 1\n")
-        with patch.object(Path, "read_bytes", return_value=b"# \xff"):
-            self.invoke("check", "bad.dln", status=1)
-
-    def test_usage(self):
-        self.assertEqual(self.invoke("-V"), b"delin 0.1.0\n")
-        self.assertEqual(self.invoke("fmt", "-h"), self.invoke("--help"))
-        for args in (
-            (),
-            ("check", "-c"),
-            ("fmt", "-w", "-"),
-            ("fmt", "--check", "--write", "a"),
-            ("fmt", "a", "b"),
-            ("from-json", "a", "b"),
-        ):
-            with self.subTest(args=args):
-                self.invoke(*args, status=2)
 
 
 @unittest.skipUnless(SUITE.is_dir(), "shared fixtures require the repository checkout")

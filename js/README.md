@@ -1,6 +1,6 @@
 # @delin-lang/delin
 
-A zero-dependency JavaScript parser, formatter, and JSON converter for [Delin](https://delin-lang.github.io/delin/) (`.dln`). The package includes TypeScript declarations and a command-line tool. It uses ES modules and requires Node.js 22 or later.
+A zero-dependency JavaScript parser, formatter, and JSON converter for [Delin](https://delin-lang.github.io/delin/) (`.dln`). The package includes TypeScript declarations, uses ES modules, and requires Node.js 22 or later.
 
 ```sh
 npm install @delin-lang/delin
@@ -67,17 +67,4 @@ const tokens = tokenizeDelin('server.port: 8080\nquery:\n  \\\\SELECT 1\n');
 
 `tokenizeDelin(source)` is a zero-dependency, browser-safe single-pass tokenizer returning lossless `{ text, kind }` runs (`key`, `meta`, `quoted`, `dot`, `prefix`, `raw`, `string`, `escape`, `comment`, `integer`, `float`, `boolean`, `null`, `illegal`, `punct`, or `null` for whitespace). Concatenating every `token.text` reproduces the input verbatim.
 
-## Command-Line Tool
-
-```sh
-npx delin check service.dln
-npx delin fmt service.dln
-npx delin fmt --check service.dln worker.dln
-npx delin fmt --write service.dln worker.dln
-npx delin to-json --compact service.dln
-npx delin from-json service.json
-```
-
-Omit the file or pass `-` to read standard input. Use `--` before file names starting with a dash. `fmt` writes to standard output by default. `--check` reports formatting differences and `-w` or `--write` updates named files in place. `to-json` prints indented JSON unless `-c` or `--compact` is set. Use `-h` or `--help` for usage and `-V` or `--version` for the package version.
-
-The tool exits with `0` on success, `1` for invalid input, file errors, or formatting differences in check mode, and `2` for incorrect usage.
+For command-line usage (`check`, `fmt`, `to-json`, `from-json`), use the standalone `delin-cli` tool from the [Delin](https://delin-lang.github.io/delin/) repository.

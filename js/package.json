@@ -24,10 +24,7 @@
     }
   },
   "types": "./src/index.d.ts",
-  "bin": {
-    "delin": "bin/delin.mjs"
-  },
-  "files": ["src/", "bin/", "README.md", "CHANGELOG.md", "LICENSE-MIT", "LICENSE-APACHE"],
+  "files": ["src/", "README.md", "CHANGELOG.md", "LICENSE-MIT", "LICENSE-APACHE"],
   "engines": {
     "node": ">=22"
   },
