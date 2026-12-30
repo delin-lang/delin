@@ -11,6 +11,36 @@ const brandDir = path.resolve(rootDir, "brand")
 const specPath = path.resolve(rootDir, "spec/delin.abnf")
 const wasmPath = path.resolve(rootDir, "rust/target/wasm32-unknown-unknown/release/delin_wasm.wasm")
 const faviconPath = path.resolve(brandDir, "favicon.svg")
+const siteUrl = "https://delin-lang.github.io/delin"
+const ogImageUrl = `${siteUrl}/og-image.png`
+const ogImageAlt = "Delin (.dln): Static data with explicit boundaries"
+const pageMeta = {
+  "index.html": {
+    path: "/",
+    title: "Delin · Static data with explicit boundaries",
+    description: "Static data notation with explicit lexical boundaries, dotted path folding, raw multiline strings, and full RFC 8259 JSON syntax compatibility.",
+  },
+  "compare.html": {
+    path: "/compare.html",
+    title: "Delin · Compare Formats",
+    description: "Compare Delin side by side with JSON, YAML, and TOML across real-world configs, schemas, compact output, and interactive syntax anatomy.",
+  },
+  "playground.html": {
+    path: "/playground.html",
+    title: "Delin · Playground",
+    description: "Try Delin in your browser with the WebAssembly playground: format, compact, validate, and convert between Delin and JSON live.",
+  },
+  "spec.html": {
+    path: "/spec.html",
+    title: "Delin · Specification",
+    description: "Formal RFC 5234 ABNF grammar and deterministic semantic rules for Delin 0.1.0.",
+  },
+  "ecosystem.html": {
+    path: "/ecosystem.html",
+    title: "Delin · Ecosystem",
+    description: "Official packages, editor extensions, specification, and conformance suite for Delin across Rust, Go, Python, JavaScript, VS Code, and Tree-sitter.",
+  },
+}
 
 function assetPath(url) {
   if (url === "/delin.abnf") return specPath
@@ -27,6 +57,32 @@ function assetPath(url) {
 function delinAssets() {
   return {
     name: "delin-assets",
+    transformIndexHtml(html, ctx) {
+      const name = path.basename(ctx.filename)
+      const meta = pageMeta[name]
+      if (!meta) throw new Error(`Missing Open Graph metadata for ${name}`)
+      const pageUrl = `${siteUrl}${meta.path}`
+      const tags = [
+        { tag: "meta", attrs: { name: "description", content: meta.description }, injectTo: "head" },
+        { tag: "link", attrs: { rel: "canonical", href: pageUrl }, injectTo: "head" },
+        { tag: "meta", attrs: { property: "og:type", content: "website" }, injectTo: "head" },
+        { tag: "meta", attrs: { property: "og:site_name", content: "Delin" }, injectTo: "head" },
+        { tag: "meta", attrs: { property: "og:title", content: meta.title }, injectTo: "head" },
+        { tag: "meta", attrs: { property: "og:description", content: meta.description }, injectTo: "head" },
+        { tag: "meta", attrs: { property: "og:url", content: pageUrl }, injectTo: "head" },
+        { tag: "meta", attrs: { property: "og:image", content: ogImageUrl }, injectTo: "head" },
+        { tag: "meta", attrs: { property: "og:image:type", content: "image/png" }, injectTo: "head" },
+        { tag: "meta", attrs: { property: "og:image:width", content: "1200" }, injectTo: "head" },
+        { tag: "meta", attrs: { property: "og:image:height", content: "630" }, injectTo: "head" },
+        { tag: "meta", attrs: { property: "og:image:alt", content: ogImageAlt }, injectTo: "head" },
+        { tag: "meta", attrs: { name: "twitter:card", content: "summary_large_image" }, injectTo: "head" },
+        { tag: "meta", attrs: { name: "twitter:title", content: meta.title }, injectTo: "head" },
+        { tag: "meta", attrs: { name: "twitter:description", content: meta.description }, injectTo: "head" },
+        { tag: "meta", attrs: { name: "twitter:image", content: ogImageUrl }, injectTo: "head" },
+        { tag: "meta", attrs: { name: "twitter:image:alt", content: ogImageAlt }, injectTo: "head" },
+      ]
+      return { html, tags }
+    },
     resolveId(id) {
       if (id === "virtual:delin-spec") return "\0virtual:delin-spec"
     },
