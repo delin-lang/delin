@@ -4,6 +4,12 @@ All significant user-visible changes to the `delin-edit` Rust library crate will
 
 ## Unreleased
 
+## v0.2.1 (2026-12-30)
+
+### Notable changes
+
+* Update lockstep `delin` dependency to `0.2.1`.
+
 ## v0.2.0 (2026-12-29)
 
 Initial release (versioned in lockstep with `delin 0.2.0`):

@@ -4,6 +4,8 @@ All significant user-visible changes to the Delin Go module (`github.com/delin-l
 
 ## Unreleased
 
+## v0.1.1 (2026-12-30)
+
 ### New features
 
 * Add `MarshalCompact` and `FromJSONCompact` for single-line compact Delin serialization with bare keys, omitted nonempty root braces, and folded single-key object chains.

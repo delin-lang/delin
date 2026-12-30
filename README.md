@@ -156,11 +156,11 @@ Add `delin` to `Cargo.toml` (Rust edition 2024, MSRV 1.85, zero runtime dependen
 
 ```toml
 [dependencies]
-delin = "0.2.0"
+delin = "0.2.1"
 # Or with serde support:
-# delin = { version = "0.2.0", features = ["serde"] }
+# delin = { version = "0.2.1", features = ["serde"] }
 # For comment-preserving CST and canonical formatting:
-# delin-edit = "0.2.0"
+# delin-edit = "0.2.1"
 ```
 
 Parse `.dln` documents into semantic values, render canonical `.dln`, format source text while preserving comments, or convert to and from RFC 8259 JSON:

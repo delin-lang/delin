@@ -4,6 +4,12 @@ All significant user-visible changes to the `delin-cli` command-line tool crate 
 
 ## Unreleased
 
+## v0.1.2 (2026-12-30)
+
+### Notable changes
+
+* Update underlying `delin` and `delin-edit` dependencies to `0.2.1`.
+
 ### New features
 
 * Add `-c` / `--compact` to `delin from-json` for single-line compact Delin output.
