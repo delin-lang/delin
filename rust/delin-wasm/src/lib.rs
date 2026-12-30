@@ -64,6 +64,7 @@ pub extern "C" fn delin_output_len() -> usize {
 ///     and `previous` (`{ line, column, offset, endOffset }`) is present when a related span exists.
 ///     Spanless [`delin::Error`] values (`err.span().is_none()`) serialize safely without panicking
 ///     using `line: 1, column: 1, offset: 0, endOffset: 0` and omit `previous`.
+/// - `5`: serialize `.dln` as compact Delin with trailing `\n`.
 ///
 /// Returns `0` for success or `1` for failure. Retrieve the result or diagnostic with
 /// [delin_output_ptr] and [delin_output_len]. Zero length means empty input. A null pointer
@@ -112,6 +113,7 @@ pub unsafe extern "C" fn delin_run(op: u32, ptr: *const u8, len: usize) -> u32 {
         1 => delin::parse(src).map(|v| format!("{}\n", delin::to_json_pretty(&v))),
         2 => delin::parse(src).map(|v| format!("{}\n", delin::to_json(&v))),
         3 => delin::from_json(src).map(|v| delin::render_value(&v)),
+        5 => delin::parse(src).map(|v| format!("{}\n", delin::render_value_compact(&v))),
         _ => return fail(format!("unknown operation: {op}")),
     };
     match result {
@@ -216,6 +218,7 @@ mod tests {
         assert_eq!(run(1, dln), (0, pretty.into()));
         assert_eq!(run(2, dln), (0, compact.into()));
         assert_eq!(run(3, compact), (0, dln.into()));
+        assert_eq!(run(5, "server.port: 80\n"), (0, "server.port:80\n".into()));
     }
 
     #[test]
