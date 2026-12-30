@@ -1,4 +1,5 @@
 <script>
+  import { parse, stringify, toJson } from "@delin-lang/delin"
   import { SCENARIOS, FEATURE_MATRIX } from "#/lib/scenarios.js"
   import { highlightTokens } from "#/lib/highlight.js"
 
@@ -10,6 +11,13 @@
   ]
   let active = $state(0)
   let scenario = $derived(SCENARIOS[active])
+  const encoder = new TextEncoder()
+  let parsed = $derived(parse(scenario.delin))
+  let compactDelin = $derived(stringify(parsed, { compact: true }))
+  let compactJson = $derived(toJson(parsed))
+  let delinBytes = $derived(encoder.encode(compactDelin).length)
+  let jsonBytes = $derived(encoder.encode(compactJson).length)
+  let savings = $derived(Math.round((1 - delinBytes / jsonBytes) * 100))
 
   function navigate(event) {
     const count = SCENARIOS.length
@@ -52,6 +60,19 @@
       </article>
     {/each}
   </div>
+  <h3>Compact mode</h3>
+  <p>For size- or token-sensitive paths such as LLM context, tool payloads, and wire transport, every Delin library provides single-line compact serialization (bare keys, omitted root braces, and folded single-key paths).</p>
+  <div class="compact-comparison">
+    {#each [["delin", "Delin", compactDelin, delinBytes], ["json", "JSON", compactJson, jsonBytes]] as [format, label, payload, bytes] (format)}
+      <article class="card {format}">
+        <div class="card-header">
+          <span class="badge {format}">{label} (compact)</span>
+          <code>{bytes} bytes{#if format === "delin"} · <span class="savings">{-savings}%</span>{/if}</code>
+        </div>
+        <pre class="code compact-code">{#each highlightTokens(payload, format) as token}<span class={token.kind && "tok-" + token.kind}>{token.text}</span>{/each}</pre>
+      </article>
+    {/each}
+  </div>
   <h3>Feature matrix</h3>
   <div class="card matrix">
     <table aria-label="Format capabilities">
@@ -75,16 +96,23 @@
 </section>
 
 <style>
-  .comparison { display: grid; gap: 12px; grid-template-columns: 1fr; }
+  .comparison, .compact-comparison { display: grid; gap: 12px; grid-template-columns: 1fr; }
+  .compact-comparison { margin-top: 12px; }
   @media (min-width: 720px) {
     .comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 820px) {
+    .compact-comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (min-width: 1180px) {
     .comparison { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
   article { display: flex; flex-direction: column; }
   article.delin { border-color: var(--accent-border); }
-  article pre.code { flex: 1; min-height: 330px; max-height: 460px; border-radius: 0; }
+  article pre.code { flex: 1; }
+  .comparison pre.code { min-height: 330px; max-height: 460px; border-radius: 0; }
+  pre.compact-code { min-height: 0; line-height: 1.65; white-space: pre-wrap; word-break: break-all; }
+  .savings { color: var(--ok); background: var(--ok-soft); padding: 2px 5px; border-radius: 5px; }
   footer {
     display: flex;
     gap: 9px;

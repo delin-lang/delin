@@ -4,7 +4,13 @@
   import { tokenizeDelin, tokenizeJson } from "#/lib/highlight.js"
   import { PLAYGROUND_PRESETS } from "#/lib/scenarios.js"
 
-  const modes = ["Formatted .dln", "Pretty JSON", "Compact JSON", "Strict JSON → .dln"]
+  const modes = [
+    { label: "Formatted .dln", op: 0 },
+    { label: "Compact .dln", op: 5 },
+    { label: "Pretty JSON", op: 1 },
+    { label: "Compact JSON", op: 2 },
+    { label: "Strict JSON → .dln", op: 3 },
+  ]
   let wasm = $state.raw(null)
   let loadError = $state("")
   let source = $state(PLAYGROUND_PRESETS[0].source)
@@ -42,14 +48,18 @@
 
   function navigate(event) {
     const count = modes.length
-    if (event.key === "ArrowLeft") op = (op + count - 1) % count
-    else if (event.key === "ArrowRight") op = (op + 1) % count
-    else if (event.key === "Home") op = 0
-    else if (event.key === "End") op = count - 1
-    else return
+    const index = modes.findIndex(mode => mode.op === op)
+    const next = {
+      ArrowLeft: (index + count - 1) % count,
+      ArrowRight: (index + 1) % count,
+      Home: 0,
+      End: count - 1,
+    }[event.key]
+    if (next === undefined) return
     event.preventDefault()
+    op = modes[next].op
     feedback = ""
-    event.currentTarget.children[op].focus()
+    event.currentTarget.children[next].focus()
   }
 
   async function copyOutput() {
@@ -82,10 +92,10 @@
     {/each}
   </div>
   <div class="tabs" role="tablist" tabindex="-1" aria-label="Output mode" onkeydown={navigate}>
-    {#each modes as mode, index (mode)}
-      <button type="button" class="tab" role="tab" id="mode-{index}"
-        aria-controls="output" aria-selected={op === index} tabindex={op === index ? 0 : -1}
-        onclick={() => { op = index; feedback = "" }}>{mode}</button>
+    {#each modes as mode (mode.op)}
+      <button type="button" class="tab" role="tab" id="mode-{mode.op}"
+        aria-controls="output" aria-selected={op === mode.op} tabindex={op === mode.op ? 0 : -1}
+        onclick={() => { op = mode.op; feedback = "" }}>{mode.label}</button>
     {/each}
   </div>
   {#if error}
@@ -110,7 +120,7 @@
         Output
         <button type="button" disabled={!output} onclick={copyOutput}>{feedback || "Copy Output"}</button>
       </div>
-      <pre class="code">{#each tokens as token}<span class={token.kind && "tok-" + token.kind}>{token.text}</span>{/each}</pre>
+      <pre class={["code", { compact: op === 5 || op === 2 }]}>{#each tokens as token}<span class={token.kind && "tok-" + token.kind}>{token.text}</span>{/each}</pre>
     </div>
   </div>
 </section>
@@ -140,6 +150,7 @@
   .card-header button { color: var(--accent); }
   .card-header button:disabled { color: var(--text-muted); cursor: default; }
   .editor, .code { height: var(--height); }
+  pre.compact { white-space: pre-wrap; word-break: break-all; }
   .editor {
     display: flex;
     background: var(--bg-code);

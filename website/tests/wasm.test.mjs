@@ -33,6 +33,13 @@ test("the playground uses the bundled WebAssembly module", async t => {
     assert.equal(result.text, 'name: "東京"\nserver.port: 8080\n')
   })
 
+  await t.test("serialize compact Delin", () => {
+    const result = execute(5, source)
+    assert.equal(result.status, 0)
+    assert.equal(result.text, 'name:"東京",server.port:8080\n')
+    assert.deepEqual(execute(5, ""), { status: 0, text: "{}\n", bytes: 3 })
+  })
+
   await t.test("emit pretty and compact JSON", () => {
     const pretty = execute(1, source)
     assert.equal(pretty.status, 0)
@@ -86,7 +93,17 @@ test("the playground uses the bundled WebAssembly module", async t => {
     await t.test(scenario.title, () => {
       const result = execute(1, scenario.delin)
       assert.equal(result.status, 0, result.text)
-      assert.deepEqual(JSON.parse(result.text), JSON.parse(scenario.json))
+      const expected = JSON.parse(scenario.json)
+      assert.deepEqual(JSON.parse(result.text), expected)
+
+      const compact = execute(5, scenario.delin)
+      const json = execute(2, scenario.delin)
+      assert.equal(compact.status, 0, compact.text)
+      assert.equal(json.status, 0, json.text)
+      assert.ok(compact.bytes <= json.bytes)
+      const roundTrip = execute(2, compact.text)
+      assert.equal(roundTrip.status, 0, roundTrip.text)
+      assert.deepEqual(JSON.parse(roundTrip.text), expected)
     })
   }
 })
