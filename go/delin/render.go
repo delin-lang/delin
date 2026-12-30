@@ -20,6 +20,50 @@ func renderValue(v Value) []byte {
 	return out.Bytes()
 }
 
+func renderValueCompact(v Value) []byte {
+	var out renderer
+	out.compact(v, true)
+	return out.Bytes()
+}
+
+func (out *renderer) compact(v Value, root bool) {
+	if out.leaf(v) {
+		return
+	}
+	if v.kind == KindArray {
+		out.WriteByte('[')
+		for i, child := range v.arr {
+			if i > 0 {
+				out.WriteByte(',')
+			}
+			out.compact(child, false)
+		}
+		out.WriteByte(']')
+		return
+	}
+	if !root {
+		out.WriteByte('{')
+	}
+	for i, entry := range v.obj.entries {
+		if i > 0 {
+			out.WriteByte(',')
+		}
+		out.key(entry.Key)
+		child := entry.Value
+		for child.kind == KindObject && child.obj.Len() == 1 {
+			next := child.obj.entries[0]
+			out.WriteByte('.')
+			out.key(next.Key)
+			child = next.Value
+		}
+		out.WriteByte(':')
+		out.compact(child, false)
+	}
+	if !root {
+		out.WriteByte('}')
+	}
+}
+
 const maxInlineWidth = 80
 
 type renderer struct{ bytes.Buffer }

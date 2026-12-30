@@ -61,6 +61,16 @@ func FromJSON(data []byte) ([]byte, error) {
 	return renderValue(v), nil
 }
 
+// FromJSONCompact converts strict JSON to single-line Delin with folded key
+// paths and no trailing newline.
+func FromJSONCompact(data []byte) ([]byte, error) {
+	v, err := ParseJSON(data)
+	if err != nil {
+		return nil, err
+	}
+	return renderValueCompact(v), nil
+}
+
 func (l *lexer) jsonSpace() {
 	l.horizontal()
 	for l.peek() == '\r' || l.peek() == '\n' {

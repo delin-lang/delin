@@ -281,8 +281,8 @@ delin check [FILE...]               # Validate .dln syntax and conflict rules
 delin fmt [FILE]                    # Format .dln canonically to stdout
 delin fmt --check [FILE...]         # Verify canonical formatting without modifying files
 delin fmt -w | --write FILE...      # Format .dln files in place
-delin to-json [-c|--compact] [FILE] # Convert .dln to pretty or compact RFC 8259 JSON
-delin from-json [FILE]              # Convert strict RFC 8259 JSON to idiomatic .dln
+delin to-json [-c|--compact] [FILE]   # Convert .dln to pretty or compact RFC 8259 JSON
+delin from-json [-c|--compact] [FILE] # Convert strict RFC 8259 JSON to pretty or compact .dln
 delin --help                        # Print usage information (-h)
 delin --version                     # Print version (-V)
 ```

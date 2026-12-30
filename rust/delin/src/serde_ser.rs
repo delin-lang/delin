@@ -120,6 +120,11 @@ where
     Ok(crate::render::render_value(&to_value(value)?))
 }
 
+/// Serializes a Rust value as single-line Delin without a trailing newline.
+pub fn to_string_compact<T: Serialize + ?Sized>(value: &T) -> Result<String> {
+    Ok(crate::render_value_compact(&to_value(value)?))
+}
+
 /// A [`serde::Serializer`] whose output is a Delin [`Value`].
 #[derive(Debug, Default, Clone, Copy)]
 pub struct ValueSerializer;

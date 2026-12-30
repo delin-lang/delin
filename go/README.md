@@ -8,7 +8,7 @@ go get github.com/delin-lang/delin/go@latest
 
 ## Struct Encoding and Decoding
 
-`Marshal`, `Unmarshal`, `MarshalValue`, and `UnmarshalValue` map between Go types and Delin values. Struct fields honor `delin:"..."` tags with automatic fallback to `json:"..."` tags (`"-"`, `"-,"`, `"name"`, `",omitempty"`, `",omitzero"`, `",string"`), embedded struct promotion, and exact case-sensitive key matching.
+`Marshal`, `MarshalCompact`, `Unmarshal`, `MarshalValue`, and `UnmarshalValue` map between Go types and Delin values. Struct fields honor `delin:"..."` tags with automatic fallback to `json:"..."` tags (`"-"`, `"-,"`, `"name"`, `",omitempty"`, `",omitzero"`, `",string"`), embedded struct promotion, and exact case-sensitive key matching.
 
 ```go
 package main
@@ -42,5 +42,5 @@ Custom types can implement `delin.Marshaler` (`MarshalDelin() (Value, error)`), 
 ## Semantic Values and JSON
 
 - **`Parse` and `Value`**: `Parse` decodes `.dln` bytes into a `Value` distinguishing exact signed 128-bit integers (`Int128`, covering `int64` and `uint64` losslessly) from finite IEEE 754 `float64` values (`Decimal`), preserving key order in `*Object`.
-- **RFC 8259 JSON conversion**: `ToJSON`, `ToJSONIndent`, `ParseJSON`, and `FromJSON` provide strict RFC 8259 JSON roundtripping with unique-key validation, surrogate-pair checking, `Int128`/`Decimal` bounds, and `MaxDepth` (128) enforcement.
+- **RFC 8259 JSON conversion**: `ToJSON`, `ToJSONIndent`, `ParseJSON`, `FromJSON`, and `FromJSONCompact` provide strict RFC 8259 JSON roundtripping with unique-key validation, surrogate-pair checking, `Int128`/`Decimal` bounds, and `MaxDepth` (128) enforcement.
 - **Structured diagnostics**: Failures return `*delin.Error` with `Kind` matching `errors.Is` targets (such as `ErrDuplicateKey`, `ErrPathConflict`, `ErrReopenedExplicitObject`, `ErrDepthLimitExceeded`, `ErrInvalidUTF8`), `Span`, `Previous` span for conflicts, and single-line caret snippets.

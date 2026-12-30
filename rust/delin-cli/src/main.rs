@@ -4,7 +4,7 @@
 //! - `delin check [FILE...]` — validate `.dln` syntax and conflict rules (reads `stdin` if omitted or `-`).
 //! - `delin fmt [--check] [-w|--write] [FILE...]` — format `.dln` documents canonically.
 //! - `delin to-json [-c|--compact] [FILE]` — convert `.dln` to RFC 8259 JSON.
-//! - `delin from-json [FILE]` — convert RFC 8259 JSON to idiomatic `.dln`.
+//! - `delin from-json [-c|--compact] [FILE]` — convert RFC 8259 JSON to idiomatic `.dln`.
 //! - `delin --help` / `-h` — print usage information.
 //! - `delin --version` / `-V` — print `delin <version>`.
 
@@ -26,6 +26,7 @@ enum Command {
         file: Option<String>,
     },
     FromJson {
+        compact: bool,
         file: Option<String>,
     },
     Help,
@@ -59,7 +60,9 @@ where
             "-h" | "--help" => return Ok(Command::Help),
             "--check" if command == "fmt" => check = true,
             "-w" | "--write" if command == "fmt" => write = true,
-            "-c" | "--compact" if command == "to-json" => compact = true,
+            "-c" | "--compact" if matches!(command.as_str(), "to-json" | "from-json") => {
+                compact = true
+            }
             flag if flag.starts_with('-') && flag != "-" => {
                 return Err(format!("{command}: unknown option {flag}"));
             }
@@ -90,7 +93,10 @@ where
             compact,
             file: files.pop(),
         }),
-        _ => Ok(Command::FromJson { file: files.pop() }),
+        _ => Ok(Command::FromJson {
+            compact,
+            file: files.pop(),
+        }),
     }
 }
 
@@ -105,7 +111,7 @@ fn run(cmd: Command) -> ExitCode {
   delin fmt --check [FILE...]
   delin fmt -w | --write FILE...
   delin to-json [-c | --compact] [FILE]
-  delin from-json [FILE]
+  delin from-json [-c | --compact] [FILE]
   delin -h | --help
   delin -V | --version
 
@@ -155,15 +161,18 @@ or --write to update files in place."
                 Ok(())
             })
         }
-        Command::FromJson { file } => process_inputs(file.into_iter().collect(), |_, src| {
-            let value = delin::from_json(src).map_err(|err| err.attach_source(src).to_string())?;
-            let mut output = delin::render_value(&value);
-            if !output.ends_with('\n') {
-                output.push('\n');
-            }
-            print!("{output}");
-            Ok(())
-        }),
+        Command::FromJson { compact, file } => {
+            process_inputs(file.into_iter().collect(), |_, src| {
+                let value =
+                    delin::from_json(src).map_err(|err| err.attach_source(src).to_string())?;
+                if compact {
+                    println!("{}", delin::render_value_compact(&value));
+                } else {
+                    print!("{}", delin::render_value(&value));
+                }
+                Ok(())
+            })
+        }
     }
 }
 

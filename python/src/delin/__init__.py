@@ -30,6 +30,6 @@ def load(fp: BinaryIO | TextIO) -> Any:
     return loads(source.decode("utf-8") if isinstance(source, bytes) else source)
 
 
-def dump(obj: Any, fp: TextIO) -> None:
+def dump(obj: Any, fp: TextIO, *, compact: bool = False) -> None:
     """Write canonical Delin to a text stream."""
-    fp.write(dumps(obj))
+    fp.write(dumps(obj, compact=compact))

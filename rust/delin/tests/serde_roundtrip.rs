@@ -39,6 +39,10 @@ fn serde_round_trips_nested_variants_and_formats_leaf_values() {
             Rule::Sample { rate: 0.125 },
         ],
     };
+    assert_eq!(
+        delin::to_string_compact(&Rule::Sample { rate: 0.125 }).unwrap(),
+        "Sample.rate:0.125"
+    );
     let text = delin::to_string(&config).unwrap();
     assert!(text.starts_with(
         r"endpoint: { port: 443, tls: true }

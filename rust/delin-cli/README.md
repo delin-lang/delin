@@ -16,6 +16,7 @@ delin fmt --write service.dln worker.dln
 delin to-json service.dln
 delin to-json --compact service.dln
 delin from-json service.json
+delin from-json --compact service.json
 ```
 
 Omit `FILE` or pass `-` to read from standard input (except `fmt --write`, which requires explicit file paths). Pass `--` before file names starting with `-`.
@@ -23,7 +24,7 @@ Omit `FILE` or pass `-` to read from standard input (except `fmt --write`, which
 - `check`: Validate `.dln` syntax, key-path conflict rules, numeric bounds, Unicode scalar values, and nesting depth (`MAX_DEPTH = 128`).
 - `fmt`: Format `.dln` canonically while preserving `#` comments, intentional blank lines, folded paths, and `\\` raw block strings. Writes to standard output by default; use `--check` in CI or `-w` / `--write` to update files in place.
 - `to-json`: Convert `.dln` to RFC 8259 JSON (two-space indented by default, or single-line with `-c` / `--compact`). Pipe straight into tools such as `kubectl apply -f -`.
-- `from-json`: Convert strict RFC 8259 JSON to idiomatic `.dln`.
+- `from-json`: Convert strict RFC 8259 JSON to idiomatic `.dln` (pretty-printed by default, or single-line with `-c` / `--compact`).
 
 Use `-h` / `--help` for usage and `-V` / `--version` for the installed version.
 

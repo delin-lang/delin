@@ -31,6 +31,55 @@ pub fn render_value(value: &Value) -> String {
     out
 }
 
+/// Renders a semantic [`Value`] on one line without a trailing newline.
+/// Nonempty root objects omit braces and single-key child objects fold into dotted paths.
+pub fn render_value_compact(value: &Value) -> String {
+    let mut out = String::new();
+    push_compact(&mut out, value, true);
+    out
+}
+
+fn push_compact(out: &mut String, value: &Value, root: bool) {
+    if push_leaf(out, value) {
+        return;
+    }
+    match value {
+        Value::Object(object) => {
+            if !root {
+                out.push('{');
+            }
+            for (i, (key, child)) in object.iter().enumerate() {
+                if i > 0 {
+                    out.push(',');
+                }
+                push_key(out, key);
+                let mut node = child;
+                while let Some([(segment, next)]) = node.as_object().map(Object::as_slice) {
+                    out.push('.');
+                    push_key(out, segment);
+                    node = next;
+                }
+                out.push(':');
+                push_compact(out, node, false);
+            }
+            if !root {
+                out.push('}');
+            }
+        }
+        Value::Array(array) => {
+            out.push('[');
+            for (i, child) in array.iter().enumerate() {
+                if i > 0 {
+                    out.push(',');
+                }
+                push_compact(out, child, false);
+            }
+            out.push(']');
+        }
+        _ => unreachable!("scalars are leaves"),
+    }
+}
+
 impl fmt::Display for Value {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&render_value(self))
