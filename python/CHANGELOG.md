@@ -4,6 +4,8 @@ All significant user-visible changes to the `delin` Python package will be docum
 
 ## Unreleased
 
+## v0.2.1 (2026-12-30)
+
 ### New features
 
 * Add `compact=True` keyword option to `dumps` and `dump` for single-line compact Delin serialization with bare keys, omitted nonempty root braces, and folded single-key object chains.
