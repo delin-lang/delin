@@ -54,6 +54,16 @@ func Marshal(v any) ([]byte, error) {
 	return renderValue(val), nil
 }
 
+// MarshalCompact encodes v like [Marshal] on one line with folded key paths
+// and no trailing newline.
+func MarshalCompact(v any) ([]byte, error) {
+	val, err := MarshalValue(v)
+	if err != nil {
+		return nil, err
+	}
+	return renderValueCompact(val), nil
+}
+
 // MarshalValue converts a Go value into a semantic [Value] using the same
 // type, interface, and struct-tag rules as [Marshal].
 func MarshalValue(v any) (Value, error) {

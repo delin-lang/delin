@@ -19,9 +19,9 @@ config["server"]["port"] = 8443
 assert delin.dumps(config) == "server: { port: 8443, tls: false }\n"
 ```
 
-Use `load(fp)` with a text stream or a UTF-8 binary stream. Use `dump(obj, fp)` with a text stream. Both leave the stream open.
+Use `load(fp)` with a text stream or a UTF-8 binary stream. Use `dump(obj, fp, *, compact=False)` with a text stream. Both leave the stream open.
 
-Objects map to insertion-ordered dictionaries with string keys. Arrays map to lists. Scalars map to `str`, `bool`, `int`, `float`, and `None`. Integers must fit in a signed 128-bit value. Floats must be finite and retain a decimal point or exponent when written. Both signs of floating-point zero render as `0.0`. `dumps(obj)` serializes data directly to canonical `.dln`, omitting outer braces for nonempty root dictionaries.
+Objects map to insertion-ordered dictionaries with string keys. Arrays map to lists. Scalars map to `str`, `bool`, `int`, `float`, and `None`. Integers must fit in a signed 128-bit value. Floats must be finite and retain a decimal point or exponent when written. Both signs of floating-point zero render as `0.0`. `dumps(obj, *, compact=False)` serializes data directly to canonical `.dln`, omitting outer braces for nonempty root dictionaries; pass `compact=True` for single-line output without a trailing newline and with folded single-key object chains.
 
 Delin and JSON parsing reject duplicate keys, unpaired surrogates, and nesting beyond `MAX_DEPTH` (128). Each container counts toward the limit, including the implicit root and intermediate objects in dotted paths. A `DelinDecodeError` provides `msg`, `kind`, one-based `lineno` and `colno`, and a zero-based character offset `pos`. Printing the exception shows the source line and a caret.
 

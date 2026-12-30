@@ -555,7 +555,25 @@ function renderNode(value, depth, indent, prefix = indent.length) {
   return parts.join("");
 }
 
-export function stringify(value) {
+function renderCompact(value, depth, afterKey = false) {
+  const prefix = afterKey ? ":" : "";
+  const text = scalar(value, depth);
+  if (text !== undefined) return prefix + text;
+  const parts = [];
+  if (Array.isArray(value)) {
+    for (const child of value) parts.push(renderCompact(child, depth + 1));
+    return prefix + "[" + parts.join(",") + "]";
+  }
+  for (const [key, child] of entries(value)) {
+    parts.push(renderKey(key) + renderCompact(child, depth + 1, true));
+  }
+  if (afterKey && parts.length === 1) return "." + parts[0];
+  if (depth === 0 && parts.length) return parts.join(",");
+  return prefix + "{" + parts.join(",") + "}";
+}
+
+export function stringify(value, options) {
+  if (options?.compact === true) return renderCompact(value, 0);
   if (isBlock(value)) return blockLines(value, "") + "\n";
   if (!Array.isArray(value)) {
     const text = scalar(value, 0);

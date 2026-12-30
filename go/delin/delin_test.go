@@ -27,6 +27,50 @@ func requireKind(t *testing.T, err error, want ErrorKind) {
 	}
 }
 
+func TestCompact(t *testing.T) {
+	for _, tc := range []struct{ json, want string }{
+		{`{"server":{"tls":{"cert":"/a"}},"items":[{"id":1,"ok":true},{"id":2,"ok":false}]}`, `server.tls.cert:"/a",items:[{id:1,ok:true},{id:2,ok:false}]`},
+		{`{"a":{"b":{}},"k":{"a":1,"b":2},"$x-y":[]}`, `a.b:{},k:{a:1,b:2},$x-y:[]`},
+		{`{"a.b":{"":"x\ny"}}`, `"a.b"."":"x\ny"`},
+		{`[{"a":{"b":1}}]`, `[{a.b:1}]`},
+		{`{}`, `{}`},
+		{`true`, `true`},
+	} {
+		got, err := FromJSONCompact([]byte(tc.json))
+		requireNoError(t, err)
+		if string(got) != tc.want {
+			t.Errorf("FromJSONCompact(%s) = %s, want %s", tc.json, got, tc.want)
+		}
+	}
+	got, err := MarshalCompact(map[string]any{"a": map[string]int{"b": 1}})
+	requireNoError(t, err)
+	if string(got) != "a.b:1" {
+		t.Errorf("MarshalCompact = %s, want a.b:1", got)
+	}
+}
+
+func TestCompactFixtures(t *testing.T) {
+	for _, path := range fixtures(t, "valid") {
+		t.Run(path, func(t *testing.T) {
+			src := fixture(t, path)
+			value, err := Parse(src)
+			requireNoError(t, err)
+			compact, err := MarshalCompact(value)
+			requireNoError(t, err)
+			json, err := ToJSON(src)
+			requireNoError(t, err)
+			if strings.ContainsAny(string(compact), "\n\r") || len(compact) > len(json) {
+				t.Errorf("unexpected compact layout %q", compact)
+			}
+			got, err := Parse(compact)
+			requireNoError(t, err)
+			if !got.Equal(value) {
+				t.Errorf("compact round trip changed value: %s", compact)
+			}
+		})
+	}
+}
+
 func TestInt128(t *testing.T) {
 	const maxText = "170141183460469231731687303715884105727"
 	const limit = "170141183460469231731687303715884105728"

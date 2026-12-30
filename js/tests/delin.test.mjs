@@ -22,6 +22,10 @@ if (existsSync(suite)) {
           return;
         }
         const value = parse(source, lossless);
+        const compact = stringify(value, { compact: true });
+        assert.equal(toJson(parse(compact, lossless)), toJson(value));
+        assert.doesNotMatch(compact, /[\r\n]/);
+        assert.ok(Buffer.byteLength(compact) <= Buffer.byteLength(toJson(value)));
         const json = read(base + ".json");
         assert.equal(toJsonPretty(value) + "\n", json);
         assert.equal(toJson(fromJson(json, lossless)), toJson(value));
@@ -213,8 +217,33 @@ test("JSON encoders accept data including ordered maps and decimal values", () =
   assert.equal(toJson("a: 1"), '"a: 1"');
 });
 
+test("compact stringify folds object and Map entries", () => {
+  const compact = value => stringify(value, { compact: true });
+  const value = {
+    server: new Map([["tls", { cert: "/a" }]]),
+    items: [{ id: 1, ok: true }, { id: 2, ok: false }],
+  };
+  assert.equal(compact(value), 'server.tls.cert:"/a",items:[{id:1,ok:true},{id:2,ok:false}]');
+  assert.equal(stringify(value, { compact: false }), stringify(value));
+  assert.equal(compact({ a: { b: {} }, k: { a: 1, b: 2 }, "$x-y": [] }), "a.b:{},k:{a:1,b:2},$x-y:[]");
+  assert.equal(compact({ "a.b": { "": "x\ny" } }), '"a.b"."":"x\\ny"');
+  assert.equal(compact([{ a: { b: 1 } }]), "[{a.b:1}]");
+  assert.equal(compact({}), "{}");
+  assert.equal(compact(true), "true");
+});
+
+test("compact stringify counts every folded object toward the depth limit", () => {
+  let value = 0;
+  for (let i = 0; i < MAX_DEPTH; i++) value = { a: value };
+  assert.equal(stringify(value, { compact: true }), "a.".repeat(MAX_DEPTH - 1) + "a:0");
+  assert.throws(() => stringify({ a: value }, { compact: true }), RangeError);
+  for (const child of [new Map([[1, 2]]), { "\ud800": 1 }, Object.assign(new Date(), { x: 1 })]) {
+    assert.throws(() => stringify({ a: child }, { compact: true }), TypeError);
+  }
+});
+
 test("all encoders validate nested values, keys and container depth", () => {
-  for (const encode of [stringify, toJson, toJsonPretty]) {
+  for (const encode of [stringify, toJson, toJsonPretty, value => stringify(value, { compact: true })]) {
     for (const value of [NaN, Infinity, -Infinity]) {
       assert.throws(() => encode([value]), { name: "RangeError", message: "non-finite floating-point value" });
     }

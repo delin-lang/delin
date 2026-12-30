@@ -37,7 +37,7 @@ assert_eq!(
 
 `parse(input)` returns a `Value` directly with insertion-ordered `Object`s, `Array`s, signed 128-bit `Number::Int(i128)` integers, finite `Number::Float(Decimal)` floats, strings, booleans, and `null`.
 
-`render_value(&value)` formats any semantic `Value` directly into canonical `.dln` text without allocating an intermediate syntax tree.
+`render_value(&value)` formats any semantic `Value` directly into canonical `.dln` text without allocating an intermediate syntax tree. Use `render_value_compact(&value)` for single-line compact output without a trailing newline (omitting outer braces on nonempty root objects and folding single-key child objects into dotted paths).
 
 ## Convert JSON
 
@@ -55,7 +55,7 @@ assert_eq!(
 
 ## Serde integration
 
-With `--features serde`, use `delin::from_str`, `delin::to_string`, `delin::to_value`, and `delin::from_value`:
+With `--features serde`, use `delin::from_str`, `delin::to_string`, `delin::to_string_compact`, `delin::to_value`, and `delin::from_value`:
 
 ```rust
 use serde::{Deserialize, Serialize};

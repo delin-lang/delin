@@ -36,6 +36,10 @@ export interface ParseOptions {
   objectMode?: "object" | "map";
 }
 
+export interface StringifyOptions {
+  compact?: boolean;
+}
+
 export type ParsedValue =
   | null | boolean | string | number | bigint | Decimal
   | ParsedValue[] | { [key: string]: ParsedValue } | Map<string, ParsedValue>;
@@ -46,6 +50,7 @@ export type Value =
 
 export function parse(input: string, options?: ParseOptions): ParsedValue;
 export function stringify(value: Value): string;
+export function stringify(value: Value, options?: StringifyOptions): string;
 export function toJson(value: Value): string;
 export function toJsonPretty(value: Value): string;
 export function fromJson(jsonInput: string, options?: ParseOptions): ParsedValue;

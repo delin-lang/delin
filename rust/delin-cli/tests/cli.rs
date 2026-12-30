@@ -68,6 +68,13 @@ fn json_commands_agree_on_files_and_stdin() {
     }
     assert_eq!(dir.run(&["from-json", "service.json"], "", 0), dln);
     assert_eq!(dir.run(&["from-json"], pretty, 0), dln);
+    for flag in ["-c", "--compact"] {
+        assert_eq!(
+            dir.run(&["from-json", flag, "service.json"], "", 0),
+            "port:80\n"
+        );
+        assert_eq!(dir.run(&["from-json", flag], pretty, 0), "port:80\n");
+    }
 }
 
 #[test]

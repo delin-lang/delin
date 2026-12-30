@@ -4,6 +4,10 @@ All significant user-visible changes to the `delin` Rust library crate will be d
 
 ## Unreleased
 
+### New features
+
+* Add `render_value_compact` and optional `serde` `to_string_compact` for single-line compact Delin serialization with bare keys, omitted nonempty root braces, and folded single-key object chains.
+
 ## v0.2.0 (2026-12-29)
 
 ### Breaking changes

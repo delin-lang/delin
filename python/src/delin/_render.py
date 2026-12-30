@@ -111,8 +111,30 @@ def _array(out: list[str], values: list, depth: int, indent: str) -> None:
     out.append(indent + "]")
 
 
-def dumps(obj: Any) -> str:
+def _compact(value: Any, depth: int, after_key: bool = False) -> str:
+    prefix = ":" if after_key else ""
+    if not isinstance(value, (dict, list)):
+        return prefix + scalar(value)
+    if depth >= MAX_DEPTH:
+        raise ValueError(DEPTH_ERROR)
+    if isinstance(value, list):
+        return prefix + "[" + ",".join(_compact(child, depth + 1) for child in value) + "]"
+
+    body = ",".join(
+        _key(key) + _compact(child, depth + 1, after_key=True)
+        for key, child in value.items()
+    )
+    if after_key and len(value) == 1:
+        return "." + body
+    if depth == 0 and value:
+        return body
+    return prefix + "{" + body + "}"
+
+
+def dumps(obj: Any, *, compact: bool = False) -> str:
     """Render Python data as Delin, omitting braces for nonempty root objects."""
+    if compact:
+        return _compact(obj, 0)
     out: list[str] = []
     if isinstance(obj, dict) and obj:
         _entries(out, obj, 0, "")

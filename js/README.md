@@ -40,7 +40,7 @@ console.log(toJsonPretty(data));
 process.stdout.write(stringify(data));
 ```
 
-`stringify(value)` writes canonical Delin from plain objects, string-keyed maps, arrays, strings, booleans, `null`, numbers, `bigint` values, and `Decimal` instances. Nonempty object roots omit the outer braces. Safe integral numbers and `bigint` values represent integers. Other finite numbers represent floats. Use `new Decimal(value)` to explicitly write a float, including an integral one. Floating-point zero renders as `0.0`.
+`stringify(value, options?)` writes canonical Delin from plain objects, string-keyed maps, arrays, strings, booleans, `null`, numbers, `bigint` values, and `Decimal` instances. Nonempty object roots omit the outer braces. Pass `{ compact: true }` for single-line output without a trailing newline and with folded single-key object chains. Safe integral numbers and `bigint` values represent integers. Other finite numbers represent floats. Use `new Decimal(value)` to explicitly write a float, including an integral one. Floating-point zero renders as `0.0`.
 
 `toJson(value)` and `toJsonPretty(value)` accept the same `Value` union as `stringify`, return compact or two-space-indented JSON without a final newline, preserve signed 128-bit integer digits and `Decimal` float identity, and throw `RangeError` on non-finite numbers (`NaN`, `Infinity`, `-Infinity`). `fromJson(jsonInput, options?)` parses strict JSON into `ParsedValue`.
 

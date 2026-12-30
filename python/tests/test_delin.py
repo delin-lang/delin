@@ -45,8 +45,35 @@ class Values(unittest.TestCase):
                     decode(text)
                 self.assertEqual(ctx.exception.kind, "NumberOutOfRange")
 
+    def test_compact(self):
+        value = {
+            "server": {"tls": {"cert": "/a"}},
+            "items": [{"id": 1, "ok": True}, {"id": 2, "ok": False}],
+        }
+        output = io.StringIO()
+        delin.dump(value, output, compact=True)
+        self.assertEqual(
+            output.getvalue(), 'server.tls.cert:"/a",items:[{id:1,ok:true},{id:2,ok:false}]'
+        )
+        for obj, expected in (
+            ({"a": {"b": {}}, "k": {"a": 1, "b": 2}, "$x-y": []}, "a.b:{},k:{a:1,b:2},$x-y:[]"),
+            ({"a.b": {"": "x\ny"}}, r'"a.b"."":"x\ny"'),
+            ([{"a": {"b": 1}}], "[{a.b:1}]"),
+            ({}, "{}"),
+            (True, "true"),
+        ):
+            self.assertEqual(delin.dumps(obj, compact=True), expected)
+
+    def test_compact_folded_depth(self):
+        value = 0
+        for _ in range(delin.MAX_DEPTH):
+            value = {"a": value}
+        self.assertEqual(delin.dumps(value, compact=True), "a." * (delin.MAX_DEPTH - 1) + "a:0")
+        with self.assertRaises(ValueError):
+            delin.dumps({"a": value}, compact=True)
+
     def test_invalid_python_values(self):
-        for encode in (delin.dumps, delin.to_json):
+        for encode in (delin.dumps, delin.to_json, lambda obj: delin.dumps(obj, compact=True)):
             for value in (2**127, -(2**127) - 1, math.inf, -math.inf, math.nan, "\ud800\n"):
                 with self.subTest(value=value), self.assertRaises(ValueError):
                     encode({"a": [value]})
@@ -242,6 +269,10 @@ class Conformance(unittest.TestCase):
                 expected = path.with_suffix(".json").read_bytes().decode()
                 value = delin.loads(source)
                 self.assertEqual(delin.to_json(value, pretty=True) + "\n", expected)
+                compact = delin.dumps(value, compact=True)
+                self.assertEqual(delin.loads(compact), value)
+                self.assertNotRegex(compact, r"[\r\n]")
+                self.assertLessEqual(len(compact.encode()), len(delin.to_json(value).encode()))
                 encoded = delin.dumps(value)
                 decoded = delin.loads(encoded)
                 self.assertEqual(decoded, value)

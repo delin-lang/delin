@@ -44,7 +44,7 @@ pub mod __private {
 }
 
 pub use crate::error::{Error, ErrorKind, MAX_DEPTH, Position, Result, Span};
-pub use crate::render::render_value;
+pub use crate::render::{render_value, render_value_compact};
 #[cfg(feature = "serde")]
 pub use crate::serde_ser::ValueSerializer;
 pub use crate::value::{Array, Decimal, Number, Object, Value};
@@ -85,6 +85,15 @@ where
     T: serde::Serialize + ?Sized,
 {
     serde_ser::to_string(value)
+}
+
+/// Serializes a Rust value as single-line Delin without a trailing newline.
+#[cfg(feature = "serde")]
+pub fn to_string_compact<T>(value: &T) -> Result<String>
+where
+    T: serde::Serialize + ?Sized,
+{
+    serde_ser::to_string_compact(value)
 }
 
 /// Converts a Rust value into a Delin [`Value`].
