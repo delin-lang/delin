@@ -150,7 +150,7 @@
   .card-header button { color: var(--accent); }
   .card-header button:disabled { color: var(--text-muted); cursor: default; }
   .editor, .code { height: var(--height); }
-  pre.compact { white-space: pre-wrap; overflow-wrap: anywhere; }
+  pre.compact { white-space: pre-wrap; word-break: break-all; }
   .editor {
     display: flex;
     background: var(--bg-code);

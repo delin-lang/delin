@@ -111,7 +111,7 @@
   article.delin { border-color: var(--accent-border); }
   article pre.code { flex: 1; }
   .comparison pre.code { min-height: 330px; max-height: 460px; border-radius: 0; }
-  pre.compact-code { min-height: 0; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+  pre.compact-code { min-height: 0; line-height: 1.65; white-space: pre-wrap; word-break: break-all; }
   .savings { color: var(--ok); background: var(--ok-soft); padding: 2px 5px; border-radius: 5px; }
   footer {
     display: flex;
