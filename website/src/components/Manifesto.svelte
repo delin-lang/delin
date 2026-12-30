@@ -33,7 +33,7 @@ query:
         </a>
         <a href="./ecosystem.html">
           <span class="action-title">Ecosystem <span aria-hidden="true">→</span></span>
-          <span class="action-desc">Rust, Python, JS & VS Code</span>
+          <span class="action-desc">Rust, Go, Python, JS & VS Code</span>
         </a>
       </nav>
     </header>

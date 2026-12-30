@@ -67,7 +67,7 @@
       <article class="card {format}">
         <div class="card-header">
           <span class="badge {format}">{label} (compact)</span>
-          <code>{bytes} bytes{#if format === "delin"} · <span class="savings">{-savings}%</span>{/if}</code>
+          <code>{bytes} bytes{#if format === "delin"}{" · "}<span class="savings">{-savings}%</span>{/if}</code>
         </div>
         <pre class="code compact-code">{#each highlightTokens(payload, format) as token}<span class={token.kind && "tok-" + token.kind}>{token.text}</span>{/each}</pre>
       </article>
